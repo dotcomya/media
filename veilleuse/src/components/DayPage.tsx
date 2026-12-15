@@ -2,10 +2,12 @@ import { useMemo, useState } from 'preact/hooks';
 import { alarmUrl, openAlarm } from '../lib/alarm';
 import { formatClock, formatIn, formatSpan } from '../lib/format';
 import { dayStats, nextFeedByEntry } from '../lib/summary';
-import { MINUTE } from '../lib/time';
-import { TAGS, feedBadge, isFeed, type Entry } from '../model';
+import { isIOS } from '../lib/platform';
+import { MINUTE, addDays } from '../lib/time';
+import { TAGS, feedBadge, isFeed, type Entry, type Sleep } from '../model';
 import { updateSettings, useAppState } from '../store';
 import { useDay } from '../useDay';
+import { AlarmInfoSheet } from './AlarmInfoSheet';
 import { AlarmSheet } from './AlarmSheet';
 import { DayBilan } from './DayBilan';
 import { Composer } from './Composer';
@@ -13,6 +15,8 @@ import { DayStrip } from './DayStrip';
 import { EntrySheet } from './EntrySheet';
 import { Icon } from './Icon';
 import { LogoMark, Wordmark } from './Logo';
+import { SleepBar } from './SleepBar';
+import { SleepSheet } from './SleepSheet';
 import { Emoji } from './Tag';
 import { TimerSheet } from './TimerSheet';
 import { ToastSlot } from './Toast';
@@ -29,8 +33,12 @@ interface Props {
 
 export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
   const day = useDay();
-  const { settings, sync, profile } = useAppState();
+  const { settings, sync, profile, sleeps } = useAppState();
   const [editing, setEditing] = useState<Entry | null>(null);
+  const [editingSleep, setEditingSleep] = useState<Sleep | null>(null);
+  // Hors iPhone (Raccourcis n'existe pas) : on explique comment régler le réveil soi-même.
+  const [infoAt, setInfoAt] = useState<number | null>(null);
+  const ios = isIOS();
   // Heure pour laquelle afficher le guide de l'alarme (premier réglage), sinon null.
   const [guideAt, setGuideAt] = useState<number | null>(null);
   // Un minuteur lancé plus tôt tourne encore : on montre comment l'arrêter avant d'en lancer un autre.
@@ -43,6 +51,21 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
     () => day.entries.reduce<Entry | null>((latest, e) => (!latest || e.at > latest.at ? e : latest), null)?.id,
     [day.entries],
   );
+  // Les dodos de ce jour-là (une nuit à cheval sur minuit apparaît les deux jours), mêlés aux
+  // saisies, du plus récent au plus ancien.
+  const rows = useMemo(() => {
+    const dayEnd = addDays(day.day, 1);
+    const daySleeps = sleeps.filter((s) => s.at < dayEnd && (s.endAt ?? Infinity) > day.day);
+    return [
+      ...day.list.map((item) => ({ sleep: false as const, item, at: item.at })),
+      ...daySleeps.map((item) => ({ sleep: true as const, item, at: Math.max(item.at, day.day) })),
+    ].sort((a, b) => b.at - a.at);
+  }, [day.list, sleeps, day.day]);
+  // Prochain repas au moment d'un dodo : celui de la dernière saisie avant lui.
+  const nextAtTime = (at: number) => {
+    const before = day.entries.filter((e) => e.at <= at).reduce<Entry | null>((last, e) => (!last || e.at > last.at ? e : last), null);
+    return before ? nextById.get(before.id) : undefined;
+  };
   // Heure du prochain repas maintenant ; l'alarme n'a de sens que si elle est à venir.
   const nextAt = latestId ? nextById.get(latestId) : undefined;
   const alarmAt = nextAt !== undefined && nextAt > day.now ? nextAt : undefined;
@@ -64,7 +87,7 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
   const onLogged = (entry: Entry) => {
     const at = entry.at + interval;
     // Saisie en retard dont le prochain repas est déjà passé : pas de réveil.
-    if (!isFeed(entry) || !settings.autoAlarm || at <= Date.now()) return;
+    if (!ios || !isFeed(entry) || !settings.autoAlarm || at <= Date.now()) return;
     startAlarm(at);
   };
   const syncWarn = sync.status === 'offline' || sync.status === 'error';
@@ -77,7 +100,17 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
           <Wordmark />
         </div>
         {alarmAt !== undefined &&
-          (settings.alarmReady && pendingTimer(alarmAt) === null ? (
+          (!ios ? (
+            <button
+              type="button"
+              class="head-pill head-alarm"
+              aria-label={`Prochain repas à ${formatClock(alarmAt)}`}
+              onClick={() => setInfoAt(alarmAt)}
+            >
+              <Icon name="alarm" size={17} />
+              {formatClock(alarmAt)}
+            </button>
+          ) : settings.alarmReady && pendingTimer(alarmAt) === null ? (
             // Lien direct : sur iPhone, c'est le plus sûr pour ouvrir Raccourcis.
             <a
               class="head-pill head-alarm"
@@ -123,8 +156,35 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
           <span>Prochain repas</span>
         </div>
         <div class="log-body">
-          {day.list.length ? (
-            day.list.map((entry) => {
+          {rows.length ? (
+            rows.map((row) => {
+              if (row.sleep) {
+                const sleep = row.item;
+                const next = nextAtTime(sleep.at);
+                return (
+                  <button type="button" key={sleep.id} class="log-row log-sleep" onClick={() => setEditingSleep(sleep)}>
+                    <span class="log-time">
+                      {formatClock(sleep.at)}
+                      {sleep.at < day.day && <small>la veille</small>}
+                    </span>
+                    <span class="sleep-what">
+                      <span class="emoji" role="img" aria-label="Dodo">
+                        😴
+                      </span>
+                      {sleep.endAt === null ? (
+                        <span>dort…</span>
+                      ) : (
+                        <span>
+                          {formatSpan(sleep.endAt - sleep.at)}
+                          <small> → {formatClock(sleep.endAt)}</small>
+                        </span>
+                      )}
+                    </span>
+                    <span class="log-next">{next === undefined ? <small>—</small> : <strong>{formatClock(next)}</strong>}</span>
+                  </button>
+                );
+              }
+              const entry = row.item;
               const next = nextById.get(entry.id);
               const current = entry.id === latestId;
               const late = next !== undefined && day.now >= next;
@@ -171,7 +231,10 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
           <ToastSlot />
         </div>
         {day.isToday ? (
-          <Composer onLogged={onLogged} />
+          <>
+            <SleepBar />
+            <Composer onLogged={onLogged} />
+          </>
         ) : (
           <button type="button" class="action action-wide" onClick={day.backToToday}>
             Revenir à aujourd'hui
@@ -181,6 +244,8 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
       </div>
 
       {editing && <EntrySheet entry={editing} onClose={() => setEditing(null)} />}
+      {editingSleep && <SleepSheet sleep={editingSleep} onClose={() => setEditingSleep(null)} />}
+      {infoAt !== null && <AlarmInfoSheet at={infoAt} onClose={() => setInfoAt(null)} />}
       {guideAt !== null && <AlarmSheet at={guideAt} onClose={() => setGuideAt(null)} />}
       {conflict && <TimerSheet {...conflict} onClose={() => setConflict(null)} />}
     </>

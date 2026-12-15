@@ -51,6 +51,19 @@ export interface Weight {
   deletedAt: number | null;
 }
 
+/** Un dodo : de l'endormissement au réveil (fin vide tant que bébé dort). */
+export interface Sleep {
+  kind: 'sleep';
+  id: string;
+  /** Endormissement, en ms depuis l'epoch. */
+  at: number;
+  /** Réveil ; null tant que bébé dort. */
+  endAt: number | null;
+  createdAt: number;
+  updatedAt: number;
+  deletedAt: number | null;
+}
+
 export type Sex = 'girl' | 'boy';
 export const SEX_LABELS: Record<Sex, string> = { girl: 'Fille', boy: 'Garçon' };
 
@@ -72,7 +85,7 @@ export interface Profile {
 export const PROFILE_ID = 'profile' as const;
 
 /** Tout ce qui est enregistré et synchronisé. */
-export type Item = Entry | Weight | Profile;
+export type Item = Entry | Weight | Sleep | Profile;
 export const isEntry = (item: Item): item is Entry => item.kind === undefined;
 
 /** Tétée en cours, chronométrée sur ce téléphone. */

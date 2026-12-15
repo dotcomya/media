@@ -16,6 +16,7 @@
   --bottle: #e7a9bb;
   --pee: #e8cf7e;
   --poop: #c79b7b;
+  --sleep: #b8aaea;
   --danger: #f0928a;
   /* Couleurs du logo : deux parents (terracotta, pêche) et un bébé (sauge). */
   --brand-terracotta: #d9845e;
@@ -44,6 +45,7 @@
   --brand-sage: #93a885;
   --pee: #846500;
   --poop: #7c4f2c;
+  --sleep: #6150ad;
   --danger: #b3261e;
   --backdrop: rgba(36, 24, 15, 0.45);
   --shadow: rgba(36, 24, 15, 0.18);
@@ -763,6 +765,135 @@ a.action {
   color: var(--danger);
 }
 
+/* --- Dodo : un appui pour « s'endort » / « se réveille » ---------------- */
+
+.sleepbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 4px 4px 4px 12px;
+  border: 2px solid color-mix(in srgb, var(--sleep) 30%, var(--line));
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.sleepbar.is-asleep {
+  border-color: var(--sleep);
+  background: color-mix(in srgb, var(--sleep) 16%, var(--surface));
+}
+
+.sleepbar-state {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sleepbar-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sleepbar-text strong {
+  font-family: var(--font-round);
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.sleepbar-text small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sleepbar-btn {
+  flex: none;
+  min-width: 100px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--sleep);
+  color: var(--bg);
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.sleepbar.is-asleep .sleepbar-btn {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.sleepbar-btn:active {
+  opacity: 0.8;
+}
+
+/* Un dodo dans la liste du jour : durée et heure du réveil, à la place des quatre emojis. */
+.log-row.log-sleep {
+  grid-template-columns: 62px 1fr auto;
+}
+
+.log-sleep .log-time small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.sleep-what {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--sleep);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sleep-what small {
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.log-sleep .log-next strong {
+  color: var(--muted);
+}
+
+/* --- Inviter l'autre parent, installer l'app, réveil hors iPhone -------- */
+
+.invite-qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.invite-qr {
+  width: min(220px, 70vw);
+  height: auto;
+  border-radius: 12px;
+}
+
+.install-field:empty {
+  display: none;
+}
+
+.alarm-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding-left: 20px;
+  line-height: 1.4;
+}
+
 /* --- Tétée : sein et chrono ------------------------------------------- */
 
 .feed-row {
@@ -1114,16 +1245,14 @@ a.action {
 
 .week-row {
   display: grid;
-  grid-template-columns: 1.5fr repeat(4, 1fr);
+  /* --cols : 4 étiquettes, plus ml et dodo s'il y en a eu dans la semaine. */
+  grid-template-columns: 1.4fr repeat(var(--cols, 4), 1fr);
   align-items: center;
   min-height: 40px;
   padding: 0 10px;
   font-variant-numeric: tabular-nums;
 }
 
-.week.with-milk .week-row {
-  grid-template-columns: 1.4fr repeat(5, 1fr);
-}
 
 .week-row + .week-row {
   border-top: 1px solid var(--line);

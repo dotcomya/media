@@ -1,0 +1,56 @@
+// Faux serveur Supabase pour les tests : la même API REST que la table veilleuse_entries
+// (upsert « la plus récente gagne », lecture par famille depuis un repère), en mémoire.
+// Usage : node e2e/mock-supabase.cjs   (port 54321, clé « test-key »)
+const http = require('http');
+
+const KEY = 'test-key';
+const rows = new Map();
+let clock = Date.now();
+const stamp = () => new Date(++clock).toISOString();
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'apikey, content-type, prefer, x-family, authorization',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+};
+
+http
+  .createServer((req, res) => {
+    const send = (status, body) => {
+      res.writeHead(status, { ...cors, 'Content-Type': 'application/json' });
+      res.end(body === undefined ? '' : JSON.stringify(body));
+    };
+    if (req.method === 'OPTIONS') return send(204);
+    const url = new URL(req.url, 'http://localhost');
+    if (!url.pathname.endsWith('/rest/v1/veilleuse_entries')) return send(404, { message: 'not found' });
+    if (req.headers.apikey !== KEY) return send(401, { message: 'bad key' });
+    const family = req.headers['x-family'] || '';
+
+    if (req.method === 'GET') {
+      const since = (url.searchParams.get('synced_at') || '').replace(/^gt\./, '');
+      const limit = Number(url.searchParams.get('limit') || 1000);
+      const list = [...rows.values()]
+        .filter((r) => r.family === family && (!since || r.synced_at > since))
+        .sort((a, b) => (a.synced_at < b.synced_at ? -1 : 1))
+        .slice(0, limit);
+      return send(200, list);
+    }
+    if (req.method === 'POST') {
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', () => {
+        const incoming = JSON.parse(body);
+        if (incoming.some((r) => r.family !== family)) return send(403, { message: 'row-level security' });
+        for (const row of incoming) {
+          const old = rows.get(row.id);
+          if (old && old.family !== family) return send(403, { message: 'row-level security' });
+          // Comme le déclencheur veilleuse_touch : une version plus ancienne ne remplace pas la plus récente.
+          if (old && row.updated_at < old.updated_at) continue;
+          rows.set(row.id, { ...row, synced_at: stamp() });
+        }
+        send(201);
+      });
+      return;
+    }
+    send(405, { message: 'method' });
+  })
+  .listen(54321, () => console.log('faux Supabase sur http://localhost:54321'));

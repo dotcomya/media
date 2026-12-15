@@ -1,4 +1,4 @@
-import { SIDE_LABELS, TAGS, TAG_LABELS, type Entry, type Weight } from '../model';
+import { SIDE_LABELS, TAGS, TAG_LABELS, type Entry, type Sleep, type Weight } from '../model';
 import { formatClock } from './format';
 
 const HEADER = [
@@ -9,6 +9,8 @@ const HEADER = [
   'sein',
   'tetee_min',
   'poids_g',
+  'dodo_fin',
+  'dodo_min',
   'id',
   'cree_le',
   'modifie_le',
@@ -23,10 +25,10 @@ const localDateTime = (ts: number): string => `${isoDate(ts)} ${formatClock(ts)}
 
 /**
  * CSV séparé par des points-virgules, avec BOM UTF-8 : s'ouvre directement dans Excel en français.
- * Une ligne par saisie, et une par pesée (colonne poids_g).
+ * Une ligne par saisie, une par pesée (colonne poids_g) et une par dodo (colonnes dodo_…).
  */
-export function toCsv(entries: Entry[], weights: Weight[] = []): string {
-  const rows = [...entries, ...weights]
+export function toCsv(entries: Entry[], weights: Weight[] = [], sleeps: Sleep[] = []): string {
+  const rows = [...entries, ...weights, ...sleeps]
     .filter((item) => item.deletedAt === null)
     .sort((a, b) => a.at - b.at)
     .map((item) =>
@@ -38,6 +40,8 @@ export function toCsv(entries: Entry[], weights: Weight[] = []): string {
         item.kind === undefined ? (item.sides ?? []).map((side) => SIDE_LABELS[side].toLowerCase()).join(' + ') : '',
         item.kind === undefined ? (item.durationMin ?? '') : '',
         item.kind === 'weight' ? item.grams : '',
+        item.kind === 'sleep' && item.endAt !== null ? localDateTime(item.endAt).slice(0, 16) : '',
+        item.kind === 'sleep' && item.endAt !== null ? Math.round((item.endAt - item.at) / 60_000) : '',
         item.id,
         localDateTime(item.createdAt),
         localDateTime(item.updatedAt),

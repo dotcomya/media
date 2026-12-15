@@ -1,7 +1,8 @@
 {
   "name": "Nous 3",
   "short_name": "Nous 3",
-  "description": "Tétées, biberons et couches, en douceur, à deux.",
+  "description": "Tétées, biberons, couches et dodos, en douceur, à deux.",
+  "id": "./",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./",

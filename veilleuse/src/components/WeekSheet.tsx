@@ -2,7 +2,7 @@ import { useMemo } from 'preact/hooks';
 import { formatSpan } from '../lib/format';
 import { formatAverage, shareText, weekSummaryText } from '../lib/share';
 import { weekStats, type DayStats } from '../lib/summary';
-import { startOfDay } from '../lib/time';
+import { HOUR, startOfDay } from '../lib/time';
 import { TAGS, type Tag } from '../model';
 import { showToast, useAppState } from '../store';
 import { Icon } from './Icon';
@@ -13,10 +13,10 @@ const shortDay = (ts: number) =>
   new Date(ts).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
 
 /** Un nombre et, dessous, une fine barre proportionnelle au maximum de la colonne (piste : 70 % de la case). */
-function Cell({ value, max }: { value: number; max: number }) {
+function Cell({ value, max, label }: { value: number; max: number; label?: string }) {
   return (
     <span class="week-cell">
-      <span>{value}</span>
+      <span>{label ?? value}</span>
       <i style={{ width: `${max ? (value / max) * 70 : 0}%` }} />
     </span>
   );
@@ -24,17 +24,19 @@ function Cell({ value, max }: { value: number; max: number }) {
 
 /** Les 7 derniers jours, pour les rendez-vous : moyennes, pauses entre repas, et le détail jour par jour. */
 export function WeekSheet({ onClose }: { onClose: () => void }) {
-  const { entries, profile } = useAppState();
+  const { entries, profile, sleeps } = useAppState();
   const today = startOfDay(Date.now());
-  const { days, average, gaps } = useMemo(() => weekStats(entries, today), [entries, today]);
+  const { days, average, sleepAverage, gaps } = useMemo(() => weekStats(entries, today, sleeps), [entries, today, sleeps]);
   const withMilk = days.some((d) => d.ml > 0);
+  const withSleep = days.some((d) => d.sleepMs > 0);
+  const maxSleep = Math.max(0, ...days.map((d) => d.sleepMs));
   const max = (pick: (d: DayStats) => number) => Math.max(0, ...days.map(pick));
   const maxima = Object.fromEntries(TAGS.map((tag) => [tag, max((d) => d.counts[tag])])) as Record<Tag, number>;
   const maxMl = max((d) => d.ml);
 
   const send = async () => {
     try {
-      const text = weekSummaryText(entries, today, profile.babyName.trim());
+      const text = weekSummaryText(entries, today, profile.babyName.trim(), sleeps);
       if ((await shareText('Bilan des 7 derniers jours', text)) === 'copied') showToast('Bilan copié, prêt à coller');
     } catch {
       showToast('Partage indisponible');
@@ -52,28 +54,38 @@ export function WeekSheet({ onClose }: { onClose: () => void }) {
         </button>
       }
     >
-      {average ? (
+      {average || sleepAverage !== null ? (
         <>
           <p class="field-label">Par jour en moyenne</p>
           <div class="kpis">
-            <span class="kpi">
-              <strong>{formatAverage(average.meals)}</strong>
-              repas
-            </span>
-            {withMilk && (
+            {average && (
+              <>
+                <span class="kpi">
+                  <strong>{formatAverage(average.meals)}</strong>
+                  repas
+                </span>
+                {withMilk && (
+                  <span class="kpi">
+                    <strong>{Math.round(average.ml)}</strong>
+                    ml de lait
+                  </span>
+                )}
+                <span class="kpi">
+                  <strong>{formatAverage(average.pee)}</strong>
+                  pipis
+                </span>
+                <span class="kpi">
+                  <strong>{formatAverage(average.poop)}</strong>
+                  cacas
+                </span>
+              </>
+            )}
+            {sleepAverage !== null && (
               <span class="kpi">
-                <strong>{Math.round(average.ml)}</strong>
-                ml de lait
+                <strong>{formatAverage(sleepAverage / HOUR)}</strong>
+                h de dodo
               </span>
             )}
-            <span class="kpi">
-              <strong>{formatAverage(average.pee)}</strong>
-              pipis
-            </span>
-            <span class="kpi">
-              <strong>{formatAverage(average.poop)}</strong>
-              cacas
-            </span>
           </div>
         </>
       ) : (
@@ -86,7 +98,12 @@ export function WeekSheet({ onClose }: { onClose: () => void }) {
         </p>
       )}
 
-      <div class={`week${withMilk ? ' with-milk' : ''}`} role="table" aria-label="Détail des 7 derniers jours">
+      <div
+        class="week"
+        style={{ '--cols': 4 + Number(withMilk) + Number(withSleep) }}
+        role="table"
+        aria-label="Détail des 7 derniers jours"
+      >
         <div class="week-row week-head" role="row">
           <span role="columnheader">Jour</span>
           {TAGS.map((tag) => [
@@ -99,9 +116,14 @@ export function WeekSheet({ onClose }: { onClose: () => void }) {
               </span>
             ),
           ])}
+          {withSleep && (
+            <span role="columnheader" aria-label="Dodo, en heures">
+              😴 h
+            </span>
+          )}
         </div>
         {days.map((d, i) => (
-          <div class={`week-row${d.total ? '' : ' is-empty'}`} role="row" key={d.day}>
+          <div class={`week-row${d.total || d.sleepMs ? '' : ' is-empty'}`} role="row" key={d.day}>
             <span role="cell" class="week-day">
               {i === 0 ? 'Auj.' : shortDay(d.day)}
               {i === 0 && <small>en cours</small>}
@@ -116,6 +138,11 @@ export function WeekSheet({ onClose }: { onClose: () => void }) {
                 </span>
               ),
             ])}
+            {withSleep && (
+              <span role="cell">
+                {d.sleepMs ? <Cell value={d.sleepMs} max={maxSleep} label={formatAverage(d.sleepMs / HOUR)} /> : '—'}
+              </span>
+            )}
           </div>
         ))}
       </div>

@@ -3,7 +3,7 @@
 
 import { useEffect, useState } from 'preact/hooks';
 import * as db from './db';
-import { formatClock } from './lib/format';
+import { formatClock, formatSpan } from './lib/format';
 import { vibrate } from './lib/haptics';
 import {
   DEFAULT_SETTINGS,
@@ -20,6 +20,7 @@ import {
   type Profile,
   type Settings,
   type Side,
+  type Sleep,
   type Tag,
   type Weight,
 } from './model';
@@ -37,6 +38,8 @@ interface State {
   entries: Entry[];
   /** Pesées non supprimées. */
   weights: Weight[];
+  /** Dodos non supprimés (le dernier peut être en cours). */
+  sleeps: Sleep[];
   /** Le bébé (partagé entre les deux téléphones) ; à défaut, tiré des anciens réglages. */
   profile: Profile;
   /** Profil réellement enregistré (null tant que personne ne l'a modifié). */
@@ -53,6 +56,7 @@ let state: State = {
   ready: false,
   entries: [],
   weights: [],
+  sleeps: [],
   profile: profileFrom(null, DEFAULT_SETTINGS),
   savedProfile: null,
   settings: DEFAULT_SETTINGS,
@@ -111,6 +115,7 @@ function applyRemote(changed: Item[]): void {
   setState({
     entries: merged(state.entries, changed.filter(isEntry)),
     weights: merged(state.weights, changed.filter((item): item is Weight => item.kind === 'weight')),
+    sleeps: merged(state.sleeps, changed.filter((item): item is Sleep => item.kind === 'sleep')),
     savedProfile,
     profile: profileFrom(savedProfile, state.settings),
   });
@@ -158,6 +163,7 @@ export function undoToast(): void {
 function upsertItem(item: Item): void {
   if (item.kind === 'profile') setState({ savedProfile: item, profile: item });
   else if (item.kind === 'weight') setState({ weights: merged(state.weights, [item]) });
+  else if (item.kind === 'sleep') setState({ sleeps: merged(state.sleeps, [item]) });
   else setState({ entries: merged(state.entries, [item]) });
   const sharing = isSharing();
   persist(() => db.putItem(item, sharing));
@@ -166,7 +172,7 @@ function upsertItem(item: Item): void {
 
 const upsert = (entry: Entry): void => upsertItem(entry);
 
-function softDelete<T extends Entry | Weight>(item: T): void {
+function softDelete<T extends Entry | Weight | Sleep>(item: T): void {
   const now = Date.now();
   upsertItem({ ...item, deletedAt: now, updatedAt: now });
 }
@@ -245,6 +251,43 @@ export function saveWeight(weight: Weight): void {
 export function deleteWeight(weight: Weight): void {
   softDelete(weight);
   showToast('Poids supprimé', () => upsertItem({ ...weight, deletedAt: null, updatedAt: Date.now() }));
+}
+
+// --- Dodo -------------------------------------------------------------------
+
+/** Le dodo en cours (le plus récent sans réveil), s'il y en a un. */
+export const currentSleep = (sleeps: Sleep[]): Sleep | null =>
+  sleeps.filter((s) => s.endAt === null).reduce<Sleep | null>((last, s) => (!last || s.at > last.at ? s : last), null);
+
+/** Bébé s'endort : un appui. */
+export function startSleep(at = Date.now()): void {
+  const sleep: Sleep = { kind: 'sleep', id: uuid(), at, endAt: null, createdAt: at, updatedAt: at, deletedAt: null };
+  upsertItem(sleep);
+  vibrate([15, 40, 15]);
+  showToast(`Dodo à ${formatClock(at)}`, () => softDelete(sleep));
+}
+
+/** Bébé se réveille : un appui, le dodo en cours se termine. */
+export function endSleep(at = Date.now()): void {
+  const sleep = currentSleep(state.sleeps);
+  if (!sleep) return;
+  upsertItem({ ...sleep, endAt: Math.max(at, sleep.at), updatedAt: Date.now() });
+  vibrate([15, 40, 15]);
+  showToast(`Réveil à ${formatClock(at)} · ${formatSpan(at - sleep.at)} de dodo`, () =>
+    upsertItem({ ...sleep, endAt: null, updatedAt: Date.now() }),
+  );
+}
+
+export function saveSleep(sleep: Sleep): void {
+  upsertItem({ ...sleep, updatedAt: Date.now() });
+  vibrate();
+  showToast('Modifié');
+}
+
+export function deleteSleep(sleep: Sleep): void {
+  softDelete(sleep);
+  vibrate();
+  showToast('Supprimé', () => upsertItem({ ...sleep, deletedAt: null, updatedAt: Date.now() }));
 }
 
 // --- Bébé (partagé) -------------------------------------------------------

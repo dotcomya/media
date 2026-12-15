@@ -1,8 +1,19 @@
 import { openDB, type DBSchema } from 'idb';
-import { DEFAULT_SETTINGS, createEntry, fromLegacy, isEntry, type Entry, type Item, type Profile, type Settings, type Weight } from './model';
+import {
+  DEFAULT_SETTINGS,
+  createEntry,
+  fromLegacy,
+  isEntry,
+  type Entry,
+  type Item,
+  type Profile,
+  type Settings,
+  type Sleep,
+  type Weight,
+} from './model';
 
 interface Schema extends DBSchema {
-  // Saisies, pesées et profil du bébé : tout ce qui se synchronise, dans un seul magasin.
+  // Saisies, pesées, dodos et profil du bébé : tout ce qui se synchronise, dans un seul magasin.
   events: { key: string; value: Item; indexes: { at: number; updatedAt: number } };
   kv: { key: string; value: unknown };
 }
@@ -40,6 +51,7 @@ const getDb = () => (dbPromise ??= openDB<Schema>('veilleuse', 2, {
 export interface Snapshot {
   entries: Entry[];
   weights: Weight[];
+  sleeps: Sleep[];
   savedProfile: Profile | null;
   settings: Settings;
 }
@@ -53,6 +65,7 @@ export async function loadAll(): Promise<Snapshot> {
   return {
     entries: live.filter(isEntry).sort(byTime),
     weights: live.filter((item): item is Weight => item.kind === 'weight').sort(byTime),
+    sleeps: live.filter((item): item is Sleep => item.kind === 'sleep').sort(byTime),
     savedProfile: items.find((item): item is Profile => item.kind === 'profile') ?? null,
     settings: { ...DEFAULT_SETTINGS, ...(settings as Partial<Settings> | undefined) },
   };

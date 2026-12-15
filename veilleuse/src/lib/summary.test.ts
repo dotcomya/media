@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { createEntry, type Entry } from '../model';
-import { FEED_INTERVAL_MS, dayStats, entriesOfDay, nextFeedByEntry, summarizeDay, weekStats } from './summary';
+import { createEntry, type Entry, type Sleep } from '../model';
+import {
+  FEED_INTERVAL_MS,
+  awakeSince,
+  dayStats,
+  entriesOfDay,
+  nextFeedByEntry,
+  sleepInDay,
+  summarizeDay,
+  weekStats,
+} from './summary';
 import { addDays, startOfDay } from './time';
 
 // Les tests tournent en Europe/Paris (vite.config.ts).
@@ -98,6 +107,7 @@ describe('bilan du jour', () => {
       meals: 3,
       ml: 180,
       total: 4,
+      sleepMs: 0,
     });
   });
 });
@@ -125,6 +135,7 @@ describe('bilan des 7 jours', () => {
 
   it('fait la moyenne sur les jours terminés et notés seulement', () => {
     expect(week.average).toEqual({ meals: 2.5, ml: 120, feed: 1.5, bottle: 1, pee: 1, poop: 0.5 });
+    expect(week.sleepAverage).toBeNull();
   });
 
   it('mesure les pauses entre repas, en écartant les trous de plus de 12 h', () => {
@@ -134,5 +145,45 @@ describe('bilan des 7 jours', () => {
 
   it('reste vide sans données', () => {
     expect(weekStats([], today)).toMatchObject({ average: null, gaps: null });
+  });
+});
+
+describe('dodo et éveil', () => {
+  const H = 3_600_000;
+  const sleep = (start: number, end: number | null, id = String(start)): Sleep => ({
+    kind: 'sleep',
+    id,
+    at: start,
+    endAt: end,
+    createdAt: start,
+    updatedAt: start,
+    deletedAt: null,
+  });
+  const nap = sleep(at(21, 13, 0), at(21, 14, 30)); // sieste d'1 h 30
+  const night = sleep(at(21, 21, 0), at(22, 6, 0)); // nuit à cheval sur minuit
+
+  it('compte le dodo de chaque jour, la nuit coupée à minuit', () => {
+    expect(sleepInDay([nap, night], day21, at(23, 12))).toBe(1.5 * H + 3 * H);
+    expect(sleepInDay([nap, night], addDays(day21, 1), at(23, 12))).toBe(6 * H);
+  });
+
+  it('compte un dodo en cours jusqu’à maintenant', () => {
+    expect(sleepInDay([sleep(at(21, 20, 0), null)], day21, at(21, 22, 15))).toBe(2.25 * H);
+  });
+
+  it('dit depuis quand bébé est éveillé', () => {
+    expect(awakeSince([nap, night])).toBe(at(22, 6, 0));
+    expect(awakeSince([nap, sleep(at(22, 9, 0), null)])).toBeNull(); // il dort
+    expect(awakeSince([])).toBeNull(); // rien de noté
+  });
+
+  it('fait la moyenne du dodo sur les jours où il est noté', () => {
+    const week = weekStats([createEntry(['feed'], at(20, 9, 0)), createEntry(['feed'], at(19, 9, 0))], day21, [
+      sleep(at(20, 13, 0), at(20, 15, 0)),
+    ], at(21, 12));
+    expect(week.days[1].sleepMs).toBe(2 * H);
+    expect(week.sleepAverage).toBe(2 * H);
+    // Du dodo noté sans aucune autre saisie : la moyenne du dodo existe quand même.
+    expect(weekStats([], day21, [sleep(at(20, 13, 0), at(20, 14, 0))], at(21, 12)).sleepAverage).toBe(H);
   });
 });

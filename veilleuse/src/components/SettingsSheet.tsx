@@ -4,26 +4,32 @@ import { toCsv } from '../lib/csv';
 import { daySummaryText, shareFile, shareText } from '../lib/share';
 import { MINUTE, startOfDay } from '../lib/time';
 import { formatSpan } from '../lib/format';
-import { FEED_INTERVALS_MIN, SEX_LABELS, isEntry, type Sex, type Weight } from '../model';
+import { FEED_INTERVALS_MIN, SEX_LABELS, isEntry, type Entry, type Sex, type Sleep, type Weight } from '../model';
 import { toDateValue } from '../lib/growth';
 import { getTheme, setTheme, type Theme } from '../lib/theme';
 import { showToast, updateProfile, updateSettings, useAppState } from '../store';
 import { Icon } from './Icon';
+import { InstallButton } from './InstallButton';
+import { isIOS } from '../lib/platform';
 import { LogoMark, Wordmark } from './Logo';
 import { SharingSection } from './SharingSection';
 import { Sheet } from './Sheet';
 
 async function exportCsv(): Promise<void> {
   const items = await allItems();
-  const csv = toCsv(items.filter(isEntry), items.filter((item): item is Weight => item.kind === 'weight'));
+  const csv = toCsv(
+    items.filter(isEntry),
+    items.filter((item): item is Weight => item.kind === 'weight'),
+    items.filter((item): item is Sleep => item.kind === 'sleep'),
+  );
   const date = new Date().toISOString().slice(0, 10);
   const file = new File([csv], `nous3-${date}.csv`, { type: 'text/csv' });
   const result = await shareFile(file);
   if (result === 'downloaded') showToast('Fichier CSV téléchargé');
 }
 
-async function shareToday(entries: Parameters<typeof daySummaryText>[0], babyName: string): Promise<void> {
-  const result = await shareText('Résumé de la journée', daySummaryText(entries, startOfDay(Date.now()), babyName));
+async function shareToday(entries: Entry[], babyName: string, sleeps: Sleep[]): Promise<void> {
+  const result = await shareText('Résumé de la journée', daySummaryText(entries, startOfDay(Date.now()), babyName, sleeps));
   if (result === 'copied') showToast('Résumé copié, prêt à coller');
 }
 
@@ -34,7 +40,7 @@ interface Props {
 }
 
 export function SettingsSheet({ onClose, onOpenWeek, onOpenWeight }: Props) {
-  const { settings, entries, persisted, sync, profile } = useAppState();
+  const { settings, entries, persisted, sync, profile, sleeps } = useAppState();
   const [theme, setThemeState] = useState(getTheme);
   const chooseTheme = (value: Theme) => {
     setTheme(value);
@@ -102,6 +108,7 @@ export function SettingsSheet({ onClose, onOpenWeek, onOpenWeight }: Props) {
         </p>
       </div>
 
+      {isIOS() ? (
       <div class="field">
         <span class="field-label">Réveil après chaque tétée ou biberon</span>
         <div class="chips cols-2">
@@ -134,6 +141,19 @@ export function SettingsSheet({ onClose, onOpenWeek, onOpenWeight }: Props) {
           Revoir le guide du raccourci
         </button>
       </div>
+      ) : (
+        <div class="field">
+          <span class="field-label">Réveil</span>
+          <p class="hint">
+            Le réveil automatique passe par l'app Raccourcis de l'iPhone. Sur ce téléphone, touchez ⏰ en haut : l'heure du
+            prochain repas et le moyen le plus rapide de régler un minuteur.
+          </p>
+        </div>
+      )}
+
+      <div class="field install-field">
+        <InstallButton />
+      </div>
 
       <div class="field">
         <span class="field-label">Données</span>
@@ -148,7 +168,7 @@ export function SettingsSheet({ onClose, onOpenWeek, onOpenWeight }: Props) {
         <button
           type="button"
           class="action"
-          onClick={() => shareToday(entries, profile.babyName.trim()).catch(() => showToast('Partage indisponible'))}
+          onClick={() => shareToday(entries, profile.babyName.trim(), sleeps).catch(() => showToast('Partage indisponible'))}
         >
           <Icon name="share" />
           Partager le résumé d'aujourd'hui

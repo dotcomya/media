@@ -56,8 +56,15 @@ Le code vit dans le dossier `veilleuse/` (ancien nom de travail).
   minuteur lancé plus tôt tourne encore (bébé a mangé avant l'heure), l'app le
   signale avant d'en lancer un autre et montre comment l'arrêter : l'iPhone ne
   permet pas à une app d'arrêter un minuteur. Voir ci-dessous.
+- **😴 Dodo, en un appui** : juste au-dessus de la saisie, une barre dit
+  « ☀️ Éveil · 1 h 10 » ou « 😴 Dodo · 40 min » (et le dodo du jour). Un appui
+  sur **S'endort** quand bébé s'endort, un appui sur **Se réveille** à son
+  réveil. Chaque dodo devient une ligne « 😴 1 h 20 → 22:30 » ; une nuit à
+  cheval sur minuit apparaît les deux jours. On touche la ligne pour corriger
+  les heures. La vue 7 jours ajoute le dodo par jour et sa moyenne.
 - **Partage maman / papa** : un code commun, et les deux téléphones voient et
-  complètent les mêmes lignes. Voir « Synchronisation » ci-dessous.
+  complètent les mêmes lignes, **iPhone et Android mélangés**. Voir
+  « Synchronisation » ci-dessous.
 
 | Action | Pressions |
 |---|---|
@@ -109,6 +116,14 @@ chaque écran de Raccourcis et entoure l'endroit à toucher ; il reprend à la m
 Le bouton n'apparaît que si le prochain repas est à venir. Non encore vérifié
 sur un iPhone réel : faire un essai de jour avant de s'y fier la nuit.
 
+**Sur Android**, Raccourcis n'existe pas, et Chrome refuse d'ouvrir le
+minuteur de l'Horloge pour une page web (il n'ouvre que les apps qui
+l'autorisent explicitement, ce que l'Horloge ne fait pas). Le réveil
+automatique est donc propre à l'iPhone. Sur Android, la pastille ⏰ affiche
+l'heure du prochain repas ; la toucher donne le moyen le plus court de régler
+le minuteur soi-même (« Ok Google, minuteur de 2 heures 26 », ou Horloge →
+Minuteur). Aucun guide Raccourcis n'y apparaît.
+
 ## Synchronisation entre les deux parents
 
 Chaque téléphone garde tout en local (l'app marche hors ligne) et échange ses
@@ -117,8 +132,13 @@ est ouverte, au retour du réseau et après chaque saisie. La modification la pl
 récente gagne, suppressions comprises.
 
 - **Partage** : Réglages → « Créer un code de partage » sur un téléphone
-  (code du type `K7QM-2XRP-HW4D`), puis « J'ai reçu un code » sur l'autre.
-  Les saisies déjà présentes des deux côtés sont fusionnées.
+  (code du type `K7QM-2XRP-HW4D`), puis **« Inviter l'autre parent (lien) »**
+  (message, WhatsApp…) ou **« Afficher le QR code »** à viser avec l'appareil
+  photo de l'autre téléphone. Le lien (`…/media/#rejoindre=K7QM-2XRP-HW4D`)
+  ouvre Nous 3 et propose **Rejoindre** en un appui, puis, sur Android,
+  **Installer** en un appui. Le code (ou le lien entier) peut aussi être collé
+  dans « J'ai reçu un code ». Les saisies déjà présentes des deux côtés sont
+  fusionnées. Nouveau téléphone : il suffit de lui renvoyer le lien.
 - **Serveur** : une table [Supabase](https://supabase.com) (offre gratuite),
   lue et écrite par son API REST, sans bibliothèque ajoutée. Le code famille,
   envoyé dans un en-tête, limite chaque téléphone aux lignes de sa famille
@@ -244,10 +264,14 @@ version est téléchargée en arrière-plan et prise au lancement suivant.
   n'applique pas cette règle aux apps installées sur l'écran d'accueil.
   Installez donc l'app plutôt que de l'utiliser dans un onglet.
 
-### Sur Android (Chrome)
+### Sur Android (Chrome, par exemple un Pixel)
 
-Ouvrir le site dans Chrome, puis menu **⋮ → Installer l'application** (ou
-« Ajouter à l'écran d'accueil »).
+Le plus simple : toucher le lien d'invitation reçu de l'autre parent, puis
+**Rejoindre**, puis **Installer Nous 3 sur ce téléphone** (Chrome affiche sa
+fenêtre d'installation). Sinon : Réglages → « Installer Nous 3 sur ce
+téléphone », ou menu **⋮ → Installer l'application**. Sur Android, l'app
+installée partage le stockage de Chrome : rejoindre dans Chrome puis
+installer ne perd rien.
 
 ## Modèle de données
 
@@ -346,7 +370,8 @@ veilleuse/
 
 ## Vérifications effectuées
 
-- 42 tests unitaires (`npm test`) : courbes OMS (valeurs publiées à la
+- 49 tests unitaires (`npm test`) : dodo par jour (nuit coupée à minuit, dodo
+  en cours), temps d'éveil, moyenne du dodo ; lien d'invitation ; courbes OMS (valeurs publiées à la
   naissance, à 13 semaines et à 1 an), percentile d'un poids, âge en semaines,
   saisie d'un poids ; aller-retour serveur des tétées (sein, durée), pesées et
   profil ; résumé journalier (bornes de minuit,
@@ -365,6 +390,25 @@ veilleuse/
   fermeture du navigateur.
 - Rendu contrôlé en **390 × 844** et **360 × 740** : la page ne défile pas ;
   une journée complète (12 lignes) tient entière à l'écran.
+
+Tests de bout en bout gardés dans `e2e/` (Playwright, déjà installé dans les
+environnements Claude Code ; ailleurs `npm i -g playwright`) :
+
+```bash
+npm run build && npx vite preview --port 4173 &
+NODE_PATH=$(npm root -g) node e2e/app.cjs        # iPhone, Pixel 11 Pro, petit Android
+VITE_SYNC_URL=http://localhost:54321 VITE_SYNC_KEY=test-key npx vite build --outDir dist-sync-test
+node e2e/mock-supabase.cjs & npx vite preview --outDir dist-sync-test --port 4174 &
+NODE_PATH=$(npm root -g) node e2e/sync.cjs       # maman sur iPhone, papa sur Pixel
+NODE_PATH=$(npm root -g) node e2e/upgrade.cjs <version en ligne> dist   # mise à jour sans perte
+```
+
+`app.cjs` : dodo en un appui (endormissement, réveil, nuit à cheval sur minuit,
+correction), réveil automatique sur iPhone et explication sur Android,
+installation en un appui sur Android, lien d'invitation, guide Raccourcis,
+chrono, vue 7 jours avec le dodo, courbe de poids, aucune page qui défile en
+390 × 844, 412 × 915 et 360 × 740. `sync.cjs` : invitation par lien et QR code,
+rejoindre depuis le Pixel, saisies et dodos dans les deux sens, lien collé.
 
 Ces vérifications ont été faites sur un Chromium émulé, pas sur un iPhone ou
 un téléphone Android physique : un essai réel (installation, mode avion,

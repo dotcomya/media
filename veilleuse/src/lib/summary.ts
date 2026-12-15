@@ -1,4 +1,4 @@
-import { TAGS, isFeed, type Entry, type Tag } from '../model';
+import { TAGS, isFeed, type Entry, type Sleep, type Tag } from '../model';
 import { HOUR, MINUTE, addDays, isInDay } from './time';
 
 /** Délai conseillé entre deux repas (tétée ou biberon). */
@@ -32,7 +32,23 @@ export function nextFeedByEntry(entries: Entry[], interval = FEED_INTERVAL_MS): 
   return result;
 }
 
-/** Une journée en chiffres : saisies par étiquette, repas, lait donné au biberon. */
+/** Temps de dodo pris sur une journée (un dodo à cheval sur minuit compte pour les deux jours). */
+export function sleepInDay(sleeps: Sleep[], dayStart: number, now = Date.now()): number {
+  const dayEnd = addDays(dayStart, 1);
+  return sleeps
+    .filter((s) => s.deletedAt === null)
+    .reduce((total, s) => total + Math.max(0, Math.min(s.endAt ?? now, dayEnd, now) - Math.max(s.at, dayStart)), 0);
+}
+
+/** Fin du dernier dodo : bébé est éveillé depuis. null s'il dort, ou si aucun dodo n'est noté. */
+export function awakeSince(sleeps: Sleep[]): number | null {
+  const live = sleeps.filter((s) => s.deletedAt === null);
+  if (live.some((s) => s.endAt === null)) return null;
+  const ends = live.map((s) => s.endAt as number);
+  return ends.length ? Math.max(...ends) : null;
+}
+
+/** Une journée en chiffres : saisies par étiquette, repas, lait donné au biberon, dodo. */
 export interface DayStats {
   day: number;
   counts: DaySummary;
@@ -41,9 +57,11 @@ export interface DayStats {
   ml: number;
   /** Nombre de saisies : 0 = rien de noté ce jour-là. */
   total: number;
+  /** Temps de dodo ce jour-là, en ms. */
+  sleepMs: number;
 }
 
-export function dayStats(entries: Entry[], dayStart: number): DayStats {
+export function dayStats(entries: Entry[], dayStart: number, sleeps: Sleep[] = [], now = Date.now()): DayStats {
   const list = entriesOfDay(entries, dayStart);
   return {
     day: dayStart,
@@ -51,6 +69,7 @@ export function dayStats(entries: Entry[], dayStart: number): DayStats {
     meals: list.filter(isFeed).length,
     ml: list.reduce((sum, e) => sum + (e.tags.includes('bottle') ? (e.ml ?? 0) : 0), 0),
     total: list.length,
+    sleepMs: sleepInDay(sleeps, dayStart, now),
   };
 }
 
@@ -62,6 +81,8 @@ export interface WeekStats {
   days: DayStats[];
   /** Moyenne sur les jours terminés où quelque chose a été noté ; null s'il n'y en a pas. */
   average: DayAverage | null;
+  /** Dodo moyen par jour (ms), sur les jours terminés où un dodo est noté ; null sinon. */
+  sleepAverage: number | null;
   /** Temps entre deux repas sur la semaine : moyenne et plus longue pause, null s'il n'y a pas assez de repas. */
   gaps: { mean: number; longest: number } | null;
 }
@@ -69,17 +90,19 @@ export interface WeekStats {
 // Au-delà, c'est sans doute un oubli de saisie plutôt qu'une vraie pause entre deux repas.
 const MAX_GAP_MS = 12 * HOUR;
 
-export function weekStats(entries: Entry[], today: number): WeekStats {
-  const days = Array.from({ length: 7 }, (_, i) => dayStats(entries, addDays(today, -i)));
+export function weekStats(entries: Entry[], today: number, sleeps: Sleep[] = [], now = Date.now()): WeekStats {
+  const days = Array.from({ length: 7 }, (_, i) => dayStats(entries, addDays(today, -i), sleeps, now));
   const complete = days.slice(1).filter((d) => d.total > 0);
-  const mean = (pick: (d: DayStats) => number) => complete.reduce((sum, d) => sum + pick(d), 0) / complete.length;
+  const mean = (list: DayStats[], pick: (d: DayStats) => number) => list.reduce((sum, d) => sum + pick(d), 0) / list.length;
+  const slept = days.slice(1).filter((d) => d.sleepMs > 0);
   const average = complete.length
     ? ({
-        meals: mean((d) => d.meals),
-        ml: mean((d) => d.ml),
-        ...Object.fromEntries(TAGS.map((tag) => [tag, mean((d) => d.counts[tag])])),
+        meals: mean(complete, (d) => d.meals),
+        ml: mean(complete, (d) => d.ml),
+        ...Object.fromEntries(TAGS.map((tag) => [tag, mean(complete, (d) => d.counts[tag])])),
       } as DayAverage)
     : null;
+  const sleepAverage = slept.length ? mean(slept, (d) => d.sleepMs) : null;
 
   const start = addDays(today, -6);
   const feeds = entries
@@ -91,5 +114,5 @@ export function weekStats(entries: Entry[], today: number): WeekStats {
     ? { mean: spans.reduce((a, b) => a + b, 0) / spans.length, longest: Math.max(...spans) }
     : null;
 
-  return { days, average, gaps };
+  return { days, average, sleepAverage, gaps };
 }

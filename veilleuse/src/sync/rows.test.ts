@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createEntry, type Profile, type Weight } from '../model';
+import { createEntry, type Profile, type Sleep, type Weight } from '../model';
 import { fromRow, profileRowId, toRow } from './rows';
 
 const FAMILY = 'K7QM-2XRP-HW4D';
@@ -27,6 +27,15 @@ describe('lignes du serveur', () => {
     const weight: Weight = { kind: 'weight', id: 'w1', at: 1000, grams: 4250, createdAt: 1, updatedAt: 2, deletedAt: null };
     expect(toRow(FAMILY, weight).tags).toEqual(['weight', 'g:4250']);
     expect(fromRow(toRow(FAMILY, weight))).toEqual(weight);
+  });
+
+  it('fait l’aller-retour d’un dodo, en cours puis terminé', () => {
+    const asleep: Sleep = { kind: 'sleep', id: 's1', at: 1000, endAt: null, createdAt: 1, updatedAt: 2, deletedAt: null };
+    expect(toRow(FAMILY, asleep).tags).toEqual(['sleep']);
+    expect(fromRow(toRow(FAMILY, asleep))).toEqual(asleep);
+    const awake = { ...asleep, endAt: 5000 };
+    expect(toRow(FAMILY, awake).tags).toEqual(['sleep', 'end:5000']);
+    expect(fromRow(toRow(FAMILY, awake))).toEqual(awake);
   });
 
   it('écrit un seul profil par famille, au format UUID', () => {

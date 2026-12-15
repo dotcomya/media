@@ -1,8 +1,11 @@
 import { render } from 'preact';
 import { App } from './components/App';
+import { listenForInstall } from './lib/install';
 import { init } from './store';
 import './styles.css';
 
+// Avant tout : Chrome (Android) propose l'installation très tôt.
+listenForInstall();
 render(<App />, document.getElementById('app')!);
 
 if (import.meta.env.VITE_DEMO) {

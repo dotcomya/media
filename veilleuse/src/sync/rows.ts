@@ -10,6 +10,7 @@ import {
   type Profile,
   type Sex,
   type Side,
+  type Sleep,
   type Tag,
   type Weight,
 } from '../model';
@@ -45,6 +46,8 @@ export function toRow(family: string, item: Item): Row {
   switch (item.kind) {
     case 'weight':
       return { ...base, id: item.id, at: item.at, tags: ['weight', `g:${item.grams}`] };
+    case 'sleep':
+      return { ...base, id: item.id, at: item.at, tags: item.endAt === null ? ['sleep'] : ['sleep', `end:${item.endAt}`] };
     case 'profile': {
       const tags = ['profile', `name:${item.babyName}`, `every:${item.feedIntervalMin}`];
       if (item.birthDate) tags.push(`born:${item.birthDate}`);
@@ -85,6 +88,11 @@ export function fromRow(row: Row): Item {
       deletedAt: null,
     };
     return profile;
+  }
+  if (plain.includes('sleep')) {
+    const end = value('end');
+    const sleep: Sleep = { kind: 'sleep', id: row.id, at: Number(row.at), endAt: end ? Number(end) : null, ...common };
+    return sleep;
   }
   if (plain.includes('weight')) {
     const weight: Weight = { kind: 'weight', id: row.id, at: Number(row.at), grams: Number(value('g')), ...common };
