@@ -309,6 +309,15 @@ export function shiftSleep(id: string, edge: 'start' | 'end', time: number): voi
     );
 }
 
+/** Dodo noté après coup : début et fin. */
+export function addSleep(at: number, endAt: number): void {
+  const now = Date.now();
+  const sleep: Sleep = { kind: 'sleep', id: uuid(), at, endAt, createdAt: now, updatedAt: now, deletedAt: null };
+  upsertItem(sleep);
+  vibrate([15, 40, 15]);
+  showToast(`Dodo ajouté : ${formatSpan(endAt - at)}`, () => softDelete(sleep));
+}
+
 export function saveSleep(sleep: Sleep): void {
   upsertItem({ ...sleep, updatedAt: Date.now() });
   vibrate();

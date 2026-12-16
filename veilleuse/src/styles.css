@@ -1052,62 +1052,96 @@ a.action {
 /* --- Dodo : un appui pour « s'endort » / « se réveille » ---------------- */
 /* Couleur à part (lavande) pour tout ce qui touche au dodo : barre, lignes, fiche. */
 
-.sleepbar {
+/* La zone du dodo, sous les repas, à part : panneau lavande détaché de la saisie. */
+.sleep-zone {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 44px;
-  margin-bottom: 12px;
-  padding: 3px 3px 3px 10px;
+  min-height: 58px;
+  margin-top: 14px;
+  padding: 6px;
   border: 1.5px solid color-mix(in srgb, var(--sleep) 35%, var(--line));
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: color-mix(in srgb, var(--sleep) 10%, var(--surface));
 }
 
-.sleepbar.is-asleep {
+.sleep-zone.is-asleep {
   border-color: var(--sleep);
   background: color-mix(in srgb, var(--sleep) 22%, var(--surface));
 }
 
-.sleepbar > .emoji {
-  font-size: 17px;
+.sleep-zone .emoji {
+  font-size: 18px;
 }
 
-.sleepbar-title {
+.sleep-state {
   flex: 1;
   min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-left: 4px;
+}
+
+.sleep-state strong {
   overflow: hidden;
   font-family: var(--font-round);
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.sleepbar-btn {
+/* « Début » / « Depuis » : la même case que l'heure d'une tétée, teintée dodo. */
+.when.sleep-when {
+  min-width: 84px;
+  min-height: 44px;
+  padding: 2px 8px;
+  border-color: color-mix(in srgb, var(--sleep) 40%, var(--line));
+}
+
+.when.sleep-when.is-set {
+  border-color: var(--sleep);
+  background: color-mix(in srgb, var(--sleep) 20%, var(--surface));
+}
+
+.sleep-clock {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-round);
+  font-size: 1.55rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+}
+
+.sleep-btn {
   flex: none;
-  min-width: 92px;
-  min-height: 36px;
+  min-width: 104px;
+  min-height: 44px;
   padding: 0 10px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 11px;
   background: var(--sleep);
   color: var(--bg);
-  font-size: 0.88rem;
+  font-size: 0.95rem;
   font-weight: 800;
 }
 
-.sleepbar.is-asleep .sleepbar-btn {
+.sleep-zone.is-asleep .sleep-btn {
   background: var(--accent);
   color: var(--accent-ink);
 }
 
-.sleepbar-btn:active {
+.sleep-btn:active {
   opacity: 0.8;
 }
 
-/* Juste après l'appui, sur la même ligne : « il y a 5 · 10 · 15 · 30 min ». */
+/* Juste après « Se réveille », sur la même ligne : « réveil il y a 5 · 10 · 15 · 30 min ». */
 .sleep-shift {
   flex: 1;
   min-width: 0;

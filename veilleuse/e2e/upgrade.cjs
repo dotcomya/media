@@ -42,11 +42,11 @@ const { check, print } = report();
   await page.waitForTimeout(3000); // la nouvelle version s'installe puis recharge la page
   await page.waitForLoadState('load');
   await page.locator('.composer').waitFor();
-  if (!(await page.locator('.sleepbar').count())) {
+  if (!(await page.locator('.sleep-zone').count())) {
     await page.reload();
     await page.locator('.composer').waitFor();
   }
-  check('Nouvelle version affichée (barre dodo)', (await page.locator('.sleepbar').count()) === 1);
+  check('Nouvelle version affichée (zone dodo)', (await page.locator('.sleep-zone').count()) === 1);
   check('Tétée de l’ancienne version conservée', (await page.locator('.log-body .log-row').count()) >= 1);
   check('Aucune erreur JavaScript', errors.length === 0, errors.join(' / '));
   await ctx.close();

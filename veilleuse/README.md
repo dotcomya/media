@@ -57,19 +57,24 @@ Le code vit dans le dossier `veilleuse/` (ancien nom de travail).
   minuteur lancé plus tôt tourne encore (bébé a mangé avant l'heure), l'app le
   signale avant d'en lancer un autre et montre comment l'arrêter : l'iPhone ne
   permet pas à une app d'arrêter un minuteur. Voir ci-dessous.
-- **😴 Dodo, en un appui** : juste au-dessus de la saisie, une barre dit
-  « ☀️ Éveil · 1 h 10 » ou « 😴 Dodo · 40 min », sur une seule ligne. Un appui
-  sur **S'endort** quand bébé s'endort, un appui sur **Se réveille** à son
-  réveil. Appui fait en retard ? Juste après, la même ligne devient « il y a
-  5 · 10 · 15 · 30 min » pendant 8 s : un appui recule l'endormissement (ou le
-  réveil) ; retoucher le même
-  décalage revient à l'heure de l'appui. Chaque dodo devient une ligne « 😴 1 h 20 → 22:30 » ; une nuit à
-  cheval sur minuit apparaît les deux jours. Les dodos ont leur couleur
-  (lavande) : barre d'une seule ligne, lignes teintées avec un liseré. On touche
-  la ligne : deux lignes « S'endort » / « Se réveille », chacune « −5 · heure ·
-  +5 » (toucher l'heure ouvre le sélecteur du téléphone), la durée dans le titre.
-  « Se réveille »
-  moins d'une minute après « S'endort » annule ce dodo (appui de trop). La vue 7 jours ajoute le dodo par jour et sa moyenne.
+- **😴 Dodo, comme une tétée**, dans sa zone à part tout en bas, sous les repas
+  (panneau lavande) :
+  - éveillé : « ☀️ Éveil · 1 h 10 · [Début : Maintenant] · [S'endort] ». « Début »
+    se règle comme celui d'une tétée (−5, −15, −30 min, −1 h, ou l'heure) ;
+  - « S'endort » lance le chrono : « [Depuis 21:10] · 😴 1:12:34 · [Se réveille] ».
+    « Depuis » corrige le début pendant le dodo ; le chrono reste juste si l'app
+    est fermée ;
+  - juste après « Se réveille », la même ligne devient « réveil il y a 5 · 10 ·
+    15 · 30 min » pendant 8 s (retoucher le même décalage revient à l'heure de
+    l'appui) ; « Se réveille » moins d'une minute après « S'endort » annule ce
+    dodo (appui de trop) ;
+  - **compléter plus tard** : « Début » → « Dodo déjà fini… » note un dodo passé
+    (début et fin, chacun « −5 · heure · +5 »).
+
+  Chaque dodo devient une ligne lavande « Dodo · 1 h 20 jusqu'à 08:55 » ; une
+  nuit à cheval sur minuit apparaît les deux jours. On la touche pour corriger
+  (deux lignes « S'endort » / « Se réveille », la durée dans le titre). La vue
+  7 jours ajoute le dodo par jour et sa moyenne.
 - **Partage maman / papa** : un code commun, et les deux téléphones voient et
   complètent les mêmes lignes, **iPhone et Android mélangés**. Voir
   « Synchronisation » ci-dessous.

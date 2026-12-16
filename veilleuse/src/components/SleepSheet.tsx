@@ -2,15 +2,18 @@ import { useState } from 'preact/hooks';
 import { formatSpan } from '../lib/format';
 import { MINUTE } from '../lib/time';
 import type { Sleep } from '../model';
-import { deleteSleep, saveSleep } from '../store';
+import { addSleep, deleteSleep, saveSleep } from '../store';
 import { Icon } from './Icon';
 import { Row, TimeStepper } from './List';
 import { Sheet } from './Sheet';
 
-/** Corriger un dodo : deux lignes, « S'endort » et « Se réveille », chacune −5 / heure / +5. */
-export function SleepSheet({ sleep, onClose }: { sleep: Sleep; onClose: () => void }) {
-  const [at, setAt] = useState(sleep.at);
-  const [endAt, setEndAt] = useState(sleep.endAt);
+/**
+ * Corriger un dodo (ou en noter un après coup, `sleep` absent) : deux lignes, « S'endort » et
+ * « Se réveille », chacune −5 / heure / +5 ; la durée dans le titre.
+ */
+export function SleepSheet({ sleep, start, onClose }: { sleep: Sleep | null; start?: number; onClose: () => void }) {
+  const [at, setAt] = useState(sleep?.at ?? start ?? Date.now() - 60 * MINUTE);
+  const [endAt, setEndAt] = useState(sleep ? sleep.endAt : Date.now());
 
   return (
     <Sheet
@@ -18,22 +21,29 @@ export function SleepSheet({ sleep, onClose }: { sleep: Sleep; onClose: () => vo
       onClose={onClose}
       footer={
         <>
-          <button
-            type="button"
-            class="action action-danger"
-            onClick={() => {
-              deleteSleep(sleep);
-              onClose();
-            }}
-          >
-            <Icon name="trash" size={22} />
-            Supprimer
-          </button>
+          {sleep ? (
+            <button
+              type="button"
+              class="action action-danger"
+              onClick={() => {
+                deleteSleep(sleep);
+                onClose();
+              }}
+            >
+              <Icon name="trash" size={22} />
+              Supprimer
+            </button>
+          ) : (
+            <button type="button" class="action" onClick={onClose}>
+              Annuler
+            </button>
+          )}
           <button
             type="button"
             class="action action-primary"
             onClick={() => {
-              saveSleep({ ...sleep, at, endAt });
+              if (sleep) saveSleep({ ...sleep, at, endAt });
+              else addSleep(at, endAt ?? Date.now());
               onClose();
             }}
           >

@@ -59,3 +59,11 @@ export function formatRelativeDay(ts: number, now = Date.now()): string {
   if (day === addDays(today, -1)) return 'hier';
   return new Date(ts).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
 }
+
+/** Chronomètre : « 12:34 », puis « 1:02:15 » au-delà d'une heure. */
+export function formatStopwatch(ms: number): string {
+  const s = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(s / 3600);
+  const rest = `${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
+  return h ? `${h}:${rest}` : rest;
+}

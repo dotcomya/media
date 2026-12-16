@@ -26,8 +26,11 @@ async function syncNow(page) {
     await btn(mom, 'Gauche').click();
     await mom.getByRole('button', { name: /^Valider/ }).click();
     if (await mom.getByRole('dialog').count()) await btn(mom, 'Plus tard').click(); // guide du raccourci
+    // Endormie il y a 15 min : « Début », puis « S'endort ».
+    await mom.locator('.sleep-zone .sleep-when').click();
+    await mom.getByRole('button', { name: '−15 min' }).click();
+    await btn(mom, 'OK').click();
     await btn(mom, 'S’endort').click();
-    await btn(mom, '10 min').click(); // endormie il y a 10 min
     await btn(mom, 'Réglages').click();
     await btn(mom, /^Créer un code de partage/).click();
     const code = (await mom.locator('.family-code').innerText()).trim();
@@ -53,7 +56,7 @@ async function syncNow(page) {
     await btn(dad, 'Voir le carnet').click();
     check('Pixel : l’adresse ne garde pas l’invitation', !(await dad.evaluate(() => location.hash)));
     check('Pixel : reçoit la tétée (sein gauche) de maman', await until(async () => (await items(dad)).some((i) => i.tags?.includes('feed') && i.sides?.[0] === 'left')));
-    check('Pixel : voit le dodo en cours', await until(async () => /Dodo ·/.test(await dad.locator('.sleepbar').innerText())));
+    check('Pixel : voit le dodo en cours (chrono)', await until(async () => (await dad.locator('.sleep-zone.is-asleep [role=timer]').count()) === 1));
     check('Pixel : point vert « partagé »', (await dad.locator('.head-dot:not(.is-warn)').count()) === 1);
 
     // Papa réveille bébé et note un pipi depuis le Pixel → maman le voit.
@@ -64,18 +67,20 @@ async function syncNow(page) {
     await syncNow(mom);
     check('iPhone : reçoit le réveil noté sur le Pixel', await until(async () => {
       await syncNow(mom);
-      return /Éveil ·/.test(await mom.locator('.sleepbar').innerText());
+      return /Éveil ·/.test(await mom.locator('.sleep-zone').innerText());
     }, 15_000));
     check('iPhone : reçoit le pipi noté sur le Pixel', (await items(mom)).some((i) => i.tags?.includes('pee')));
 
     // Maman lance un nouveau dodo → le Pixel le reçoit.
     await mom.waitForTimeout(5200);
+    await mom.locator('.sleep-zone .sleep-when').click();
+    await mom.getByRole('button', { name: '−15 min' }).click();
+    await btn(mom, 'OK').click();
     await btn(mom, 'S’endort').click();
-    await btn(mom, '10 min').click();
     await mom.waitForTimeout(1500);
     check('Pixel : reçoit le dodo lancé sur l’iPhone', await until(async () => {
       await syncNow(dad);
-      return /Dodo ·/.test(await dad.locator('.sleepbar').innerText());
+      return (await dad.locator('.sleep-zone.is-asleep').count()) === 1;
     }, 15_000));
 
     // Un troisième téléphone colle le lien entier dans « J'ai reçu un code ».

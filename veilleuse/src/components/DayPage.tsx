@@ -15,7 +15,7 @@ import { DayStrip } from './DayStrip';
 import { EntrySheet } from './EntrySheet';
 import { Icon } from './Icon';
 import { LogoMark, Wordmark } from './Logo';
-import { SleepBar } from './SleepBar';
+import { SleepZone } from './SleepZone';
 import { SleepSheet } from './SleepSheet';
 import { Emoji } from './Tag';
 import { TimerSheet } from './TimerSheet';
@@ -248,8 +248,9 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
         </div>
         {day.isToday ? (
           <>
-            <SleepBar />
             <Composer onLogged={onLogged} />
+            {/* Le dodo, dans sa zone à part, sous les repas. */}
+            <SleepZone />
           </>
         ) : (
           <button type="button" class="action action-wide" onClick={day.backToToday}>
