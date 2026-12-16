@@ -769,6 +769,7 @@ a.action {
 
 .sleepbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
   min-height: 50px;
@@ -833,6 +834,43 @@ a.action {
 
 .sleepbar-btn:active {
   opacity: 0.8;
+}
+
+/* Juste après l'appui : « Il y a 5 · 10 · 15 · 30 min ». */
+.sleep-shift {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 4px 2px 0;
+}
+
+.sleep-shift > span {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chip-mini {
+  flex: none;
+  min-width: 52px;
+  min-height: 36px;
+  padding: 0 6px;
+  border: 2px solid color-mix(in srgb, var(--sleep) 40%, var(--line));
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip-mini.on {
+  border-color: var(--sleep);
+  background: color-mix(in srgb, var(--sleep) 28%, var(--surface));
 }
 
 /* Un dodo dans la liste du jour : durée et heure du réveil, à la place des quatre emojis. */

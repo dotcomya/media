@@ -10,6 +10,7 @@ import { getTheme, setTheme, type Theme } from '../lib/theme';
 import { showToast, updateProfile, updateSettings, useAppState } from '../store';
 import { Icon } from './Icon';
 import { InstallButton } from './InstallButton';
+import { RemindersSection } from './RemindersSection';
 import { isIOS } from '../lib/platform';
 import { LogoMark, Wordmark } from './Logo';
 import { SharingSection } from './SharingSection';
@@ -87,6 +88,7 @@ export function SettingsSheet({ onClose, onOpenWeek, onOpenWeight }: Props) {
       </div>
 
       <SharingSection />
+      <RemindersSection />
 
       <div class="field">
         <span class="field-label">Temps entre deux repas</span>

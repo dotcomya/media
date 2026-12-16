@@ -4,6 +4,9 @@
 const http = require('http');
 
 const KEY = 'test-key';
+// Clé publique d'exemple de la RFC 8291 (un vrai point P-256).
+const PUBLIC_KEY = 'BP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A8';
+const calls = [];
 const rows = new Map();
 let clock = Date.now();
 const stamp = () => new Date(++clock).toISOString();
@@ -21,6 +24,19 @@ http
     };
     if (req.method === 'OPTIONS') return send(204);
     const url = new URL(req.url, 'http://localhost');
+    // Appels reçus par la fausse fonction des rappels, pour les tests.
+    if (url.pathname === '/__rappels') return send(200, calls);
+    if (url.pathname.endsWith('/functions/v1/nous3-rappels')) {
+      if (req.method === 'GET') return send(200, { publicKey: PUBLIC_KEY });
+      let body = '';
+      req.on('data', (chunk) => (body += chunk));
+      req.on('end', () => {
+        const call = JSON.parse(body || '{}');
+        calls.push(call);
+        send(200, call.action === 'essai' ? { sent: 1 } : { ok: true });
+      });
+      return;
+    }
     if (!url.pathname.endsWith('/rest/v1/veilleuse_entries')) return send(404, { message: 'not found' });
     if (req.headers.apikey !== KEY) return send(401, { message: 'bad key' });
     const family = req.headers['x-family'] || '';

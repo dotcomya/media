@@ -47,3 +47,34 @@ self.addEventListener('fetch', (event) => {
   }
   event.respondWith(caches.match(request, { ignoreSearch: true }).then((cached) => cached || fetch(request)));
 });
+
+// Rappel envoyé par le serveur (fonction nous3-rappels) : notification, même app fermée.
+self.addEventListener('push', (event) => {
+  let message = {};
+  try {
+    message = event.data ? event.data.json() : {};
+  } catch {
+    message = { body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || 'Nous 3', {
+      body: message.body || '',
+      tag: message.tag || 'nous3',
+      renotify: true,
+      icon: new URL('icons/icon-192.png', self.registration.scope).href,
+      vibrate: [300, 150, 300, 150, 600],
+      data: { url: self.registration.scope },
+    }),
+  );
+});
+
+// Toucher la notification ouvre l'app (ou la ramène au premier plan).
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => w.url.startsWith(self.registration.scope));
+      return open ? open.focus() : self.clients.openWindow(event.notification.data?.url || './');
+    }),
+  );
+});

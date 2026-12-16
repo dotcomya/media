@@ -13,6 +13,16 @@ async function sleepFlow(page, name) {
   await btn(page, 'S’endort').click();
   check(`${name} : un appui → dodo en cours`, (await bar.getAttribute('class')).includes('is-asleep') && (await btn(page, 'Se réveille').isVisible()));
   check(`${name} : ligne « dort… » dans la liste`, (await page.locator('.log-sleep').first().innerText()).includes('dort'));
+  // Appui tardif : « il y a 10 min ».
+  check(`${name} : « Il y a 5 · 10 · 15 · 30 min » après l’appui`, (await page.locator('.sleep-shift .chip-mini').count()) === 4);
+  check(`${name} : page sans défilement avec les décalages`, await noPageScroll(page));
+  await page.screenshot({ path: `e2e/shots/${name}-il-y-a.png` });
+  await btn(page, '10 min').click();
+  let started = (await items(page)).find((i) => i.kind === 'sleep');
+  check(`${name} : endormissement reculé de 10 min`, Math.abs(Date.now() - started.at - 10 * MIN) < 15_000 && /Dodo · 10 min/.test(await bar.innerText()));
+  await btn(page, '10 min').click();
+  started = (await items(page)).find((i) => i.kind === 'sleep');
+  check(`${name} : retoucher « 10 min » revient à l’heure de l’appui`, Date.now() - started.at < 15_000);
   // 50 minutes plus tard (app rouverte).
   await patchItem(page, (i) => i.kind === 'sleep', { at: Date.now() - 50 * 60_000 });
   check(`${name} : « Dodo · 50 min » après réouverture`, /Dodo · 50 min/.test(await page.locator('.sleepbar').innerText()), await page.locator('.sleepbar strong').innerText());
@@ -23,15 +33,17 @@ async function sleepFlow(page, name) {
   const barText = (await page.locator('.sleepbar').innerText()).replace(/\s+/g, ' ');
   // Le total du jour ne compte que depuis minuit (test lancé de nuit : moins de 50 min).
   check(`${name} : « Éveil » et dodo du jour`, /Éveil · 0 min/.test(barText) && /de dodo aujourd'hui/.test(barText), barText);
+  // Réveillé 5 min avant l'appui.
+  await btn(page, '5 min').click();
   const row = (await page.locator('.log-sleep').first().innerText()).replace(/\s+/g, ' ');
-  check(`${name} : ligne « 50 min → HH:MM »`, /50 min → \d\d:\d\d/.test(row), row);
-  // Corriger : endormie 15 min plus tôt.
+  check(`${name} : réveil reculé de 5 min → « 45 min → HH:MM »`, /45 min → \d\d:\d\d/.test(row), row);
+  // Corriger dans la fiche : endormie 15 min plus tôt.
   await page.locator('.log-sleep').first().click();
   await page.getByRole('dialog').getByRole('button', { name: '−15 min' }).first().click();
-  check(`${name} : la fiche montre la nouvelle durée`, (await page.getByRole('dialog').innerText()).includes('Durée : 1 h 05'));
+  check(`${name} : la fiche montre la nouvelle durée`, (await page.getByRole('dialog').innerText()).includes('Durée : 1 h.'));
   await btn(page, 'Enregistrer').click();
   const sleep = (await items(page)).find((i) => i.kind === 'sleep');
-  check(`${name} : dodo corrigé (1 h 05)`, sleep && Math.round((sleep.endAt - sleep.at) / MIN) === 65);
+  check(`${name} : dodo corrigé (1 h)`, sleep && Math.round((sleep.endAt - sleep.at) / MIN) === 60);
 }
 
 (async () => {

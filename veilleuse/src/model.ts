@@ -110,6 +110,8 @@ export interface Settings {
   /** Fin du dernier minuteur lancé depuis ce téléphone (l'app ne peut pas l'arrêter elle-même). */
   timerUntil: number | null;
   activeFeed: ActiveFeed | null;
+  /** Rappels (notifications) activés sur ce téléphone. */
+  pushOn: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -120,6 +122,7 @@ export const DEFAULT_SETTINGS: Settings = {
   feedIntervalMin: 150,
   timerUntil: null,
   activeFeed: null,
+  pushOn: false,
 };
 
 /** Profil effectif : celui enregistré, sinon les anciens réglages de ce téléphone. */

@@ -59,7 +59,9 @@ Le code vit dans le dossier `veilleuse/` (ancien nom de travail).
 - **😴 Dodo, en un appui** : juste au-dessus de la saisie, une barre dit
   « ☀️ Éveil · 1 h 10 » ou « 😴 Dodo · 40 min » (et le dodo du jour). Un appui
   sur **S'endort** quand bébé s'endort, un appui sur **Se réveille** à son
-  réveil. Chaque dodo devient une ligne « 😴 1 h 20 → 22:30 » ; une nuit à
+  réveil. Appui fait en retard ? Juste après, « Il y a 5 · 10 · 15 · 30 min »
+  recule l'endormissement (ou le réveil) d'un appui ; retoucher le même
+  décalage revient à l'heure de l'appui. Chaque dodo devient une ligne « 😴 1 h 20 → 22:30 » ; une nuit à
   cheval sur minuit apparaît les deux jours. On touche la ligne pour corriger
   les heures. La vue 7 jours ajoute le dodo par jour et sa moyenne.
 - **Partage maman / papa** : un code commun, et les deux téléphones voient et
@@ -123,6 +125,40 @@ automatique est donc propre à l'iPhone. Sur Android, la pastille ⏰ affiche
 l'heure du prochain repas ; la toucher donne le moyen le plus court de régler
 le minuteur soi-même (« Ok Google, minuteur de 2 heures 26 », ou Horloge →
 Minuteur). Aucun guide Raccourcis n'y apparaît.
+
+## Rappels : une notification à l'heure du prochain repas
+
+Sur chaque téléphone qui les active (Réglages → « Activer les rappels sur ce
+téléphone »), une notification arrive à l'heure du prochain repas, que le
+repas ait été noté sur ce téléphone ou sur l'autre : c'est le serveur qui
+l'envoie, app fermée. iPhone : seulement l'app installée sur l'écran
+d'accueil (iOS 16.4 et plus). Android : Chrome. Une notification suit les
+réglages du téléphone (silencieux, Ne pas déranger) : sur iPhone, le minuteur
+reste le vrai réveil.
+
+Fonctionnement : une fonction Supabase, `supabase/functions/nous3-rappels`,
+appelée chaque minute par pg_cron, regarde pour chaque famille abonnée le
+dernier repas et le temps entre deux repas du profil ; à l'échéance (et
+jusqu'à 10 min après), elle envoie une fois le rappel à tous les téléphones
+abonnés. Chiffrement Web Push (RFC 8291) et identification VAPID (RFC 8292)
+en WebCrypto, sans dépendance ; les clés du serveur sont créées au premier
+appel et gardées en base. Un téléphone désinstallé (réponse 404/410) est
+oublié. L'app l'appelle aussi pour s'abonner, se désabonner et l'essai.
+
+Mise en place dans Supabase, une seule fois :
+
+1. **Edge Functions → Deploy a new function → Via Editor**, nom exact
+   `nous3-rappels`, coller le contenu de
+   [`supabase/functions/nous3-rappels/index.ts`](supabase/functions/nous3-rappels/index.ts),
+   **Deploy**.
+2. Dans les détails de la fonction, **désactiver « Enforce JWT verification »**
+   (l'app utilise la clé publiable, qui n'est pas un JWT). La fonction ne fait
+   qu'envoyer des rappels dus ou un essai au téléphone qui le demande.
+3. **SQL Editor** → coller [`supabase/rappels.sql`](supabase/rappels.sql) → Run
+   (tables, extensions pg_cron et pg_net, tâche chaque minute).
+
+Puis, sur chaque téléphone : Réglages → « Activer les rappels sur ce
+téléphone » → Autoriser → « Envoyer une notification d'essai ».
 
 ## Synchronisation entre les deux parents
 
@@ -370,7 +406,11 @@ veilleuse/
 
 ## Vérifications effectuées
 
-- 49 tests unitaires (`npm test`) : dodo par jour (nuit coupée à minuit, dodo
+- 54 tests unitaires (`npm test`) : rappels (chiffrement identique à
+  l'exemple de la RFC 8291 octet pour octet, signature VAPID vérifiée, échéance,
+  cycle complet contre une fausse base : deux téléphones avertis une seule fois,
+  téléphone désinstallé oublié, essai sur le seul téléphone demandeur, messages
+  déchiffrés) ; dodo par jour (nuit coupée à minuit, dodo
   en cours), temps d'éveil, moyenne du dodo ; lien d'invitation ; courbes OMS (valeurs publiées à la
   naissance, à 13 semaines et à 1 an), percentile d'un poids, âge en semaines,
   saisie d'un poids ; aller-retour serveur des tétées (sein, durée), pesées et
@@ -400,6 +440,7 @@ NODE_PATH=$(npm root -g) node e2e/app.cjs        # iPhone, Pixel 11 Pro, petit A
 VITE_SYNC_URL=http://localhost:54321 VITE_SYNC_KEY=test-key npx vite build --outDir dist-sync-test
 node e2e/mock-supabase.cjs & npx vite preview --outDir dist-sync-test --port 4174 &
 NODE_PATH=$(npm root -g) node e2e/sync.cjs       # maman sur iPhone, papa sur Pixel
+NODE_PATH=$(npm root -g) node e2e/push.cjs       # rappels (Chromium complet)
 NODE_PATH=$(npm root -g) node e2e/upgrade.cjs <version en ligne> dist   # mise à jour sans perte
 ```
 
@@ -409,6 +450,9 @@ installation en un appui sur Android, lien d'invitation, guide Raccourcis,
 chrono, vue 7 jours avec le dodo, courbe de poids, aucune page qui défile en
 390 × 844, 412 × 915 et 360 × 740. `sync.cjs` : invitation par lien et QR code,
 rejoindre depuis le Pixel, saisies et dodos dans les deux sens, lien collé.
+`push.cjs` : activer les rappels (Pixel, iPhone installé), refus expliqué dans
+Safari, essai, notification remise par Chrome et affichée par l'app,
+désactivation.
 
 Ces vérifications ont été faites sur un Chromium émulé, pas sur un iPhone ou
 un téléphone Android physique : un essai réel (installation, mode avion,

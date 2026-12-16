@@ -1,6 +1,7 @@
 import { formatClock } from '../lib/format';
 import { isAndroid } from '../lib/platform';
 import { MINUTE } from '../lib/time';
+import { useAppState } from '../store';
 import { Sheet } from './Sheet';
 
 /**
@@ -8,6 +9,7 @@ import { Sheet } from './Sheet';
  * d'ouvrir le minuteur pour elle). On donne le moyen le plus court de le faire soi-même.
  */
 export function AlarmInfoSheet({ at, onClose }: { at: number; onClose: () => void }) {
+  const { settings } = useAppState();
   const minutes = Math.max(1, Math.round((at - Date.now()) / MINUTE));
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
@@ -36,7 +38,11 @@ export function AlarmInfoSheet({ at, onClose }: { at: number; onClose: () => voi
           Ou app <strong>Horloge</strong> › Minuteur › <strong>{`${h}:${String(m).padStart(2, '0')}`}</strong>
         </li>
       </ul>
-      <p class="guide-tip">Sur l'iPhone, le réveil reste automatique après chaque tétée ou biberon.</p>
+      <p class="guide-tip">
+        {settings.pushOn
+          ? `Rappels activés : une notification arrivera aussi à ${formatClock(at)}.`
+          : 'Pour recevoir une notification à cette heure : Réglages › Activer les rappels.'}
+      </p>
     </Sheet>
   );
 }

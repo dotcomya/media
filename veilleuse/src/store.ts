@@ -260,11 +260,12 @@ export const currentSleep = (sleeps: Sleep[]): Sleep | null =>
   sleeps.filter((s) => s.endAt === null).reduce<Sleep | null>((last, s) => (!last || s.at > last.at ? s : last), null);
 
 /** Bébé s'endort : un appui. */
-export function startSleep(at = Date.now()): void {
+export function startSleep(at = Date.now()): Sleep {
   const sleep: Sleep = { kind: 'sleep', id: uuid(), at, endAt: null, createdAt: at, updatedAt: at, deletedAt: null };
   upsertItem(sleep);
   vibrate([15, 40, 15]);
   showToast(`Dodo à ${formatClock(at)}`, () => softDelete(sleep));
+  return sleep;
 }
 
 /** Bébé se réveille : un appui, le dodo en cours se termine. */
@@ -276,6 +277,26 @@ export function endSleep(at = Date.now()): void {
   showToast(`Réveil à ${formatClock(at)} · ${formatSpan(at - sleep.at)} de dodo`, () =>
     upsertItem({ ...sleep, endAt: null, updatedAt: Date.now() }),
   );
+}
+
+/**
+ * Appui fait en retard : l'endormissement (ou le réveil) qui vient d'être noté passe à l'heure
+ * donnée. Le réveil reste au moins une minute après l'endormissement.
+ */
+export function shiftSleep(id: string, edge: 'start' | 'end', time: number): void {
+  const sleep = state.sleeps.find((s) => s.id === id);
+  if (!sleep) return;
+  const shifted =
+    edge === 'start'
+      ? { ...sleep, at: Math.min(time, sleep.endAt ?? Date.now()), updatedAt: Date.now() }
+      : { ...sleep, endAt: Math.max(time, sleep.at + 60_000), updatedAt: Date.now() };
+  upsertItem(shifted);
+  vibrate(10);
+  if (edge === 'start') showToast(`Dodo à ${formatClock(shifted.at)}`, () => softDelete(shifted));
+  else
+    showToast(`Réveil à ${formatClock(shifted.endAt!)} · ${formatSpan(shifted.endAt! - shifted.at)} de dodo`, () =>
+      upsertItem({ ...shifted, endAt: null, updatedAt: Date.now() }),
+    );
 }
 
 export function saveSleep(sleep: Sleep): void {

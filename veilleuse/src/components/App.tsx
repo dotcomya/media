@@ -1,4 +1,5 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useState } from 'preact/hooks';
+import { refreshPush } from '../lib/push';
 import { clearInvite, inviteFrom } from '../lib/invite';
 import { syncAvailable } from '../sync/remote';
 import { useAppState } from '../store';
@@ -10,7 +11,11 @@ import { WeekSheet } from './WeekSheet';
 import { WeightSheet } from './WeightSheet';
 
 export function App() {
-  const { ready } = useAppState();
+  const { ready, settings, sync } = useAppState();
+  // Rappels activés : le serveur doit savoir à quel carnet ce téléphone appartient (il a pu en changer).
+  useEffect(() => {
+    if (ready && settings.pushOn && sync.family) void refreshPush(sync.family).catch(() => {});
+  }, [ready, sync.family]);
   const [sheet, setSheet] = useState<'settings' | 'week' | 'weight' | null>(null);
   // Ouverte depuis le lien d'invitation de l'autre parent : on propose de rejoindre son carnet.
   const [invite, setInvite] = useState(() => (syncAvailable ? inviteFrom(location.hash) : null));
