@@ -11,7 +11,7 @@ const { check, print } = report();
 /** Ouvre Réglages, synchronise, referme. */
 async function syncNow(page) {
   await btn(page, 'Réglages').click();
-  await btn(page, 'Synchroniser maintenant').click();
+  await btn(page, /^Synchroniser maintenant/).click();
   await page.waitForTimeout(500);
   await btn(page, 'Fermer').click();
 }
@@ -29,12 +29,12 @@ async function syncNow(page) {
     await btn(mom, 'S’endort').click();
     await btn(mom, '10 min').click(); // endormie il y a 10 min
     await btn(mom, 'Réglages').click();
-    await btn(mom, 'Créer un code de partage').click();
+    await btn(mom, /^Créer un code de partage/).click();
     const code = (await mom.locator('.family-code').innerText()).trim();
-    await btn(mom, 'Afficher le QR code').click();
+    await btn(mom, /^QR code/).click();
     check('iPhone : QR code d’invitation affiché', await mom.locator('.invite-qr path').isVisible());
     await mom.screenshot({ path: 'e2e/shots/iphone-invitation.png' });
-    await btn(mom, "Inviter l'autre parent (lien)").click();
+    await btn(mom, "Inviter l'autre parent").click();
     await mom.waitForTimeout(300);
     const message = await mom.evaluate(() => navigator.clipboard.readText());
     const link = (message.match(/https?:\/\/\S+/) || [])[0];

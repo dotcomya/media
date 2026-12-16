@@ -8,8 +8,8 @@ import { FEED_INTERVALS_MIN, SEX_LABELS, isEntry, type Entry, type Sex, type Sle
 import { toDateValue } from '../lib/growth';
 import { getTheme, setTheme, type Theme } from '../lib/theme';
 import { showToast, updateProfile, updateSettings, useAppState } from '../store';
-import { Icon } from './Icon';
-import { InstallButton } from './InstallButton';
+import { InstallRow } from './InstallButton';
+import { Group, Row, Segmented, SwitchRow } from './List';
 import { RemindersSection } from './RemindersSection';
 import { isAndroid, isIOS } from '../lib/platform';
 import { LogoMark, Wordmark } from './Logo';
@@ -47,184 +47,120 @@ export function SettingsSheet({ onClose, onOpenWeek, onOpenWeight }: Props) {
     setTheme(value);
     setThemeState(value);
   };
+  const android = isAndroid();
 
   return (
     <Sheet title="Réglages" onClose={onClose}>
-      <div class="brand">
-        <LogoMark size={44} />
-        <div>
-          <Wordmark />
-          <p>Le carnet tout doux de notre trio.</p>
-        </div>
-      </div>
-
-      <div class="field">
-        <span class="field-label">Bébé</span>
-        <input
-          class="input"
-          type="text"
-          key={profile.babyName}
-          defaultValue={profile.babyName}
-          placeholder="Prénom (facultatif)"
-          aria-label="Prénom du bébé"
-          autocomplete="off"
-          enterkeyhint="done"
-          onChange={(e) => updateProfile({ babyName: e.currentTarget.value.trim() })}
-        />
-        <BabyFields />
-        {sync.family && <p class="hint">Partagé avec le téléphone de l’autre parent.</p>}
-      </div>
-
-      <div class="field">
-        <span class="field-label">Affichage</span>
-        <div class="chips cols-2">
-          <button type="button" class={`chip chip-lg${theme === 'dark' ? ' on' : ''}`} aria-pressed={theme === 'dark'} onClick={() => chooseTheme('dark')}>
-            <Icon name="moon" size={22} /> Sombre
-          </button>
-          <button type="button" class={`chip chip-lg${theme === 'light' ? ' on' : ''}`} aria-pressed={theme === 'light'} onClick={() => chooseTheme('light')}>
-            <Icon name="sun" size={22} /> Clair
-          </button>
-        </div>
-      </div>
+      <Group title="Bébé" aside={sync.family ? 'partagé' : undefined}>
+        <Row label="Prénom">
+          <input
+            class="row-input"
+            type="text"
+            key={profile.babyName}
+            defaultValue={profile.babyName}
+            placeholder="facultatif"
+            aria-label="Prénom du bébé"
+            autocomplete="off"
+            enterkeyhint="done"
+            onChange={(e) => updateProfile({ babyName: e.currentTarget.value.trim() })}
+          />
+        </Row>
+        <BabyRows />
+        <Row label="Entre deux repas">
+          <select
+            class="row-select"
+            aria-label="Temps entre deux repas"
+            value={profile.feedIntervalMin}
+            onChange={(e) => updateProfile({ feedIntervalMin: Number(e.currentTarget.value) })}
+          >
+            {FEED_INTERVALS_MIN.map((min) => (
+              <option key={min} value={min}>
+                {formatSpan(min * MINUTE)}
+              </option>
+            ))}
+          </select>
+        </Row>
+      </Group>
 
       <SharingSection />
-      <RemindersSection />
 
-      <div class="field">
-        <span class="field-label">Temps entre deux repas</span>
-        <div class="chips cols-5">
-          {FEED_INTERVALS_MIN.map((min) => (
-            <button
-              type="button"
-              key={min}
-              class={`chip${profile.feedIntervalMin === min ? ' on' : ''}`}
-              aria-pressed={profile.feedIntervalMin === min}
-              onClick={() => updateProfile({ feedIntervalMin: min })}
-            >
-              {formatSpan(min * MINUTE)}
-            </button>
-          ))}
-        </div>
-        <p class="hint">
-          Sert à l'heure du prochain repas et au réveil.
-        </p>
-      </div>
-
-      {isIOS() || isAndroid() ? (
-      <div class="field">
-        <span class="field-label">Réveil après chaque tétée ou biberon</span>
-        <div class="chips cols-2">
-          <button
-            type="button"
-            class={`chip chip-lg${settings.autoAlarm ? ' on' : ''}`}
-            aria-pressed={settings.autoAlarm}
-            onClick={() => updateSettings({ autoAlarm: true })}
-          >
-            <Icon name="alarm" size={22} /> Oui
-          </button>
-          <button
-            type="button"
-            class={`chip chip-lg${settings.autoAlarm ? '' : ' on'}`}
-            aria-pressed={!settings.autoAlarm}
-            onClick={() => updateSettings({ autoAlarm: false })}
-          >
-            Non
-          </button>
-        </div>
-        <button
-          type="button"
-          class="action"
-          onClick={() => {
-            updateSettings({ alarmReady: false });
-            showToast('Le guide s’affichera au prochain réveil');
-          }}
-        >
-          <Icon name="alarm" />
-          {isAndroid() ? 'Réinstaller le réveil (guide)' : 'Revoir le guide du raccourci'}
-        </button>
-      </div>
-      ) : (
-        <div class="field">
-          <span class="field-label">Réveil</span>
-          <p class="hint">
-            Le réveil automatique passe par l'app Raccourcis de l'iPhone. Sur ce téléphone, touchez ⏰ en haut : l'heure du
-            prochain repas et le moyen le plus rapide de régler un minuteur.
-          </p>
-        </div>
+      {(isIOS() || android) && (
+        <Group title="Réveil">
+          <SwitchRow label="Réveil après chaque repas" on={settings.autoAlarm} onChange={(autoAlarm) => updateSettings({ autoAlarm })} />
+          <Row
+            label={android ? 'Réinstaller le réveil' : 'Revoir le guide du raccourci'}
+            onClick={() => {
+              updateSettings({ alarmReady: false });
+              showToast('Le guide s’affichera au prochain réveil');
+            }}
+            chevron
+          />
+        </Group>
       )}
 
-      <div class="field install-field">
-        <InstallButton />
-      </div>
+      <RemindersSection />
 
-      <div class="field">
-        <span class="field-label">Données</span>
-        <button type="button" class="action" onClick={onOpenWeek}>
-          <Icon name="chart" />
-          Bilan des 7 derniers jours
-        </button>
-        <button type="button" class="action" onClick={onOpenWeight}>
-          <Icon name="growth" />
-          Courbe de poids
-        </button>
-        <button
-          type="button"
-          class="action"
+      <Group title="Suivi">
+        <Row icon="chart" label="Bilan des 7 derniers jours" onClick={onOpenWeek} chevron />
+        <Row icon="growth" label="Courbe de poids" onClick={onOpenWeight} chevron />
+        <Row
+          icon="share"
+          label="Partager le résumé du jour"
           onClick={() => shareToday(entries, profile.babyName.trim(), sleeps).catch(() => showToast('Partage indisponible'))}
-        >
-          <Icon name="share" />
-          Partager le résumé d'aujourd'hui
-        </button>
-        <button
-          type="button"
-          class="action"
-          onClick={() => exportCsv().catch(() => showToast("L'export a échoué"))}
-        >
-          <Icon name="download" />
-          Exporter tout en CSV
-        </button>
-        <p class="hint">
-          {entries.length} entrée{entries.length > 1 ? 's' : ''}, gardée{entries.length > 1 ? 's' : ''} sur ce téléphone
-          {sync.family ? ' et partagée' + (entries.length > 1 ? 's' : '') + ' avec l’autre parent.' : ' uniquement.'}{' '}
-          {persisted
-            ? 'Stockage protégé : le navigateur ne l’effacera pas pour faire de la place.'
-            : 'Installez l’app sur l’écran d’accueil pour protéger ce stockage.'}
-        </p>
-      </div>
+        />
+        <Row icon="download" label="Exporter tout (CSV)" onClick={() => exportCsv().catch(() => showToast("L'export a échoué"))} />
+      </Group>
+
+      <Group title="Application">
+        <Row label="Thème">
+          <Segmented
+            label="Thème"
+            value={theme}
+            options={[
+              { value: 'dark', label: 'Sombre' },
+              { value: 'light', label: 'Clair' },
+            ]}
+            onChange={chooseTheme}
+          />
+        </Row>
+        <InstallRow />
+      </Group>
+
+      <footer class="settings-foot">
+        <LogoMark size={26} />
+        <span>
+          <Wordmark /> · {entries.length} entrée{entries.length > 1 ? 's' : ''}
+          {sync.family ? ', partagées' : ''}
+          {persisted ? ' · stockage protégé' : ''}
+        </span>
+      </footer>
     </Sheet>
   );
 }
 
-/** Date de naissance et sexe : pour placer bébé sur les courbes de poids de l'OMS. */
-export function BabyFields() {
+/** Date de naissance et sexe, en lignes : pour placer bébé sur les courbes de poids de l'OMS. */
+export function BabyRows() {
   const { profile } = useAppState();
-  const today = toDateValue(Date.now());
   return (
     <>
-      <label class="date-field">
-        <span>Né(e) le</span>
+      <Row label="Naissance">
         <input
-          class="input"
+          class="row-input"
           type="date"
-          max={today}
+          max={toDateValue(Date.now())}
           value={profile.birthDate ?? ''}
           aria-label="Date de naissance"
           onChange={(e) => e.currentTarget.value && updateProfile({ birthDate: e.currentTarget.value })}
         />
-      </label>
-      <div class="chips cols-2" role="group" aria-label="Sexe (les courbes de l'OMS diffèrent)">
-        {(['girl', 'boy'] as Sex[]).map((sex) => (
-          <button
-            type="button"
-            key={sex}
-            class={`chip${profile.sex === sex ? ' on' : ''}`}
-            aria-pressed={profile.sex === sex}
-            onClick={() => updateProfile({ sex })}
-          >
-            {SEX_LABELS[sex]}
-          </button>
-        ))}
-      </div>
+      </Row>
+      <Row label="Sexe">
+        <Segmented
+          label="Sexe (les courbes de l'OMS diffèrent)"
+          value={profile.sex}
+          options={(['girl', 'boy'] as Sex[]).map((sex) => ({ value: sex, label: SEX_LABELS[sex] }))}
+          onChange={(sex) => updateProfile({ sex })}
+        />
+      </Row>
     </>
   );
 }

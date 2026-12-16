@@ -1,18 +1,29 @@
 import { useMemo, useState } from 'preact/hooks';
-import { formatDate } from '../lib/format';
 import { ageInWeeks, formatAge, formatKg, formatPercentile, parseDate, parseWeight, percentileOf, toDateValue } from '../lib/growth';
-import { HOUR } from '../lib/time';
+import { DAY, HOUR } from '../lib/time';
 import type { Sex, Weight } from '../model';
 import { addWeight, deleteWeight, saveWeight, useAppState } from '../store';
 import { Icon } from './Icon';
-import { BabyFields } from './SettingsSheet';
+import { Row } from './List';
+import { BabyRows } from './SettingsSheet';
 import { Sheet } from './Sheet';
 import { WeightChart } from './WeightChart';
 
-/** Ajouter ou corriger une pesée : le poids (clavier numérique) et la date. */
+const shortDate = (ts: number) => new Date(ts).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
+
+/** « 33e », « 1er », « < 1er », « > 99e » : le percentile en abrégé, pour la liste. */
+function shortPercentile(p: number): string {
+  if (p < 1) return '< 1er';
+  if (p > 99) return '> 99e';
+  const n = Math.round(p);
+  return `${n}${n === 1 ? 'er' : 'e'}`;
+}
+
+/** Ajouter ou corriger une pesée : le poids en grand (clavier numérique), puis le jour d'un appui. */
 function WeightForm({ weight, birthDate, onDone }: { weight: Weight | null; birthDate: string; onDone: () => void }) {
   const [text, setText] = useState(weight ? String(weight.grams / 1000).replace('.', ',') : '');
   const today = toDateValue(Date.now());
+  const yesterday = toDateValue(Date.now() - DAY);
   const [date, setDate] = useState(weight ? toDateValue(weight.at) : today);
   const grams = parseWeight(text);
   const beforeBirth = date < birthDate;
@@ -25,6 +36,8 @@ function WeightForm({ weight, birthDate, onDone }: { weight: Weight | null; birt
     else addWeight(grams, at);
     onDone();
   };
+
+  const other = date !== today && date !== yesterday;
 
   return (
     <Sheet
@@ -56,37 +69,43 @@ function WeightForm({ weight, birthDate, onDone }: { weight: Weight | null; birt
         </>
       }
     >
-      <label class="field">
-        <span class="field-label">Poids</span>
-        <span class="weight-input">
-          <input
-            id="weight-kg"
-            class="input"
-            type="text"
-            inputMode="decimal"
-            placeholder="4,25"
-            autocomplete="off"
-            enterkeyhint="done"
-            value={text}
-            onInput={(e) => setText(e.currentTarget.value)}
-            onKeyDown={(e) => e.key === 'Enter' && save()}
-          />
-          <span>kg</span>
-        </span>
-        {text.trim() !== '' && !grams && <span class="hint">Entre 1 et 25 kg : par exemple 4,25 (ou 4250 en grammes).</span>}
+      <label class="weight-input">
+        <input
+          id="weight-kg"
+          type="text"
+          inputMode="decimal"
+          placeholder="4,25"
+          autocomplete="off"
+          enterkeyhint="done"
+          aria-label="Poids en kg"
+          autoFocus
+          value={text}
+          onInput={(e) => setText(e.currentTarget.value)}
+          onKeyDown={(e) => e.key === 'Enter' && save()}
+        />
+        <span>kg</span>
       </label>
-      <label class="field">
-        <span class="field-label">Date de la pesée</span>
-        <input class="input" type="date" min={birthDate} max={today} value={date} onChange={(e) => setDate(e.currentTarget.value || today)} />
-        {beforeBirth && <span class="hint">Cette date est avant la naissance.</span>}
-      </label>
+      {text.trim() !== '' && !grams && <p class="hint weight-hint">Entre 1 et 25 kg, ou en grammes (4250).</p>}
+      <div class="segmented weight-day" role="group" aria-label="Jour de la pesée">
+        <button type="button" class={date === today ? 'on' : undefined} aria-pressed={date === today} onClick={() => setDate(today)}>
+          Aujourd'hui
+        </button>
+        <button type="button" class={date === yesterday ? 'on' : undefined} aria-pressed={date === yesterday} onClick={() => setDate(yesterday)}>
+          Hier
+        </button>
+        <label class={`weight-other${other ? ' on' : ''}`}>
+          {other ? shortDate(parseDate(date)) : 'Autre date'}
+          <input type="date" min={birthDate} max={today} value={date} aria-label="Date de la pesée" onChange={(e) => setDate(e.currentTarget.value || today)} />
+        </label>
+      </div>
+      {beforeBirth && <p class="hint weight-hint">Cette date est avant la naissance.</p>}
     </Sheet>
   );
 }
 
 const SEX_CURVES: Record<Sex, string> = { girl: 'filles', boy: 'garçons' };
 
-/** Suivi du poids sur les courbes de l'OMS : le graphique, la liste des pesées, et « Ajouter un poids ». */
+/** Suivi du poids sur les courbes de l'OMS : le graphique, les pesées, et « Ajouter un poids ». */
 export function WeightSheet({ onClose }: { onClose: () => void }) {
   const { profile, weights } = useAppState();
   const sorted = useMemo(() => [...weights].sort((a, b) => a.at - b.at), [weights]);
@@ -101,7 +120,7 @@ export function WeightSheet({ onClose }: { onClose: () => void }) {
   const selected = sorted.find((w) => w.id === selectedId) ?? sorted[sorted.length - 1];
   const describe = (w: Weight) => {
     const weeks = ageInWeeks(birthDate!, w.at);
-    return { weeks, percentile: formatPercentile(percentileOf(sex!, weeks, w.grams / 1000)) };
+    return { weeks, percentile: percentileOf(sex!, weeks, w.grams / 1000) };
   };
 
   return (
@@ -118,50 +137,39 @@ export function WeightSheet({ onClose }: { onClose: () => void }) {
       }
     >
       {!birthDate || !sex ? (
-        <div class="field">
-          <p class="guide-text">
-            Pour placer {profile.babyName || 'bébé'} sur les courbes de l'OMS, il faut sa date de naissance et son sexe : les
-            courbes des filles et des garçons sont différentes.
-          </p>
-          <BabyFields />
-        </div>
+        <>
+          <p class="guide-text">Pour les courbes de l'OMS : sa date de naissance et son sexe.</p>
+          <div class="group-rows">
+            <BabyRows />
+          </div>
+        </>
       ) : (
         <>
           {selected ? (
             <p class="weight-now">
               <strong>{formatKg(selected.grams)}</strong>
               <span>
-                {formatAge(describe(selected).weeks)} · {describe(selected).percentile}
+                {formatAge(describe(selected).weeks)} · {formatPercentile(describe(selected).percentile)}
               </span>
             </p>
           ) : (
-            <p class="guide-text">Ajoutez une première pesée, le poids de naissance par exemple : elle apparaîtra sur les courbes.</p>
+            <p class="guide-text">Ajoutez une première pesée, le poids de naissance par exemple.</p>
           )}
           <WeightChart sex={sex} birthDate={birthDate} weights={sorted} selectedId={selected?.id ?? null} onSelect={setSelectedId} />
-          <p class="who-note">
-            Courbes de l'OMS ({SEX_CURVES[sex]}) : 3e, 15e, 50e (médiane), 85e et 97e percentiles. Zone foncée : du 15e au
-            85e.
-          </p>
+          <p class="who-note">OMS · {SEX_CURVES[sex]} · courbes du 3e au 97e percentile</p>
 
           {sorted.length > 0 && (
-            <div class="weight-list" aria-label="Pesées">
+            <div class="group-rows weight-list" aria-label="Pesées">
               {[...sorted].reverse().map((w) => (
-                <button type="button" key={w.id} class="weight-row" onClick={() => setEditing(w)}>
-                  <span class="weight-date">
-                    {formatDate(w.at)}
-                    <small>{formatAge(describe(w).weeks)}</small>
-                  </span>
+                <Row key={w.id} label={shortDate(w.at)} sub={formatAge(describe(w).weeks)} onClick={() => setEditing(w)}>
                   <span class="weight-kg">
                     {formatKg(w.grams)}
-                    <small>{describe(w).percentile}</small>
+                    <small>{shortPercentile(describe(w).percentile)}</small>
                   </span>
-                </button>
+                </Row>
               ))}
             </div>
           )}
-          <p class="hint">
-            Les courbes situent bébé parmi les enfants de son âge. C'est la régularité de sa courbe que suit le médecin.
-          </p>
         </>
       )}
     </Sheet>

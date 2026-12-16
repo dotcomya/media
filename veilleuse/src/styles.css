@@ -168,28 +168,6 @@ button:disabled {
   color: var(--brand-terracotta);
 }
 
-.brand {
-  --logo-ground: var(--surface-2);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 18px;
-  padding: 12px 14px;
-  border-radius: var(--radius);
-  background: var(--surface-2);
-}
-
-.brand .wordmark {
-  font-size: 1.5rem;
-  line-height: 1;
-}
-
-.brand p {
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
 /* --- En-tête : la marque, le réveil, les réglages ----------------------- */
 
 .topbar {
@@ -765,14 +743,319 @@ a.action {
   color: var(--danger);
 }
 
+/* --- Fiches épurées : groupes de lignes « libellé ··· valeur » ----------- */
+
+.group {
+  margin-bottom: 16px;
+}
+
+.group-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 4px 6px;
+}
+
+.group-head h3 {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.group-aside {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.group-rows {
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+
+.row {
+  width: 100%;
+  min-height: 50px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.group-rows > * + * {
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+
+.row > .icon {
+  flex: none;
+  color: var(--muted);
+}
+
+.row-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.row-label {
+  font-size: 0.98rem;
+  font-weight: 650;
+}
+
+.row-sub {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.92rem;
+  font-weight: 650;
+}
+
+.row-tap:active {
+  background: var(--surface);
+}
+
+.row-tap:disabled {
+  opacity: 0.5;
+}
+
+.row-danger .row-label {
+  color: var(--danger);
+}
+
+.row > .icon:last-child {
+  color: var(--muted);
+}
+
+/* Champs posés à droite d'une ligne, sans cadre. */
+.row-input {
+  width: 9.5em;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 650;
+  text-align: right;
+}
+
+.row-input::placeholder {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.row-select {
+  min-height: 36px;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.98rem;
+  font-weight: 750;
+  text-align: right;
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 46px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background 0.15s;
+}
+
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--text);
+  transition: transform 0.15s;
+}
+
+.switch.on {
+  background: var(--accent);
+}
+
+.switch.on::after {
+  background: var(--accent-ink);
+  transform: translateX(18px);
+}
+
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.segmented button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 750;
+}
+
+.segmented button.on {
+  background: var(--accent-soft);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+/* Heure : − 5 | 07:35 | + 5, l'heure ouvre le sélecteur du téléphone. */
+.stepper-ctrl {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.stepper-btn {
+  width: 44px;
+  height: 40px;
+  border: 1.5px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.stepper-btn:active {
+  background: var(--accent-soft);
+}
+
+.stepper-btn:disabled {
+  opacity: 0.35;
+}
+
+.stepper-time {
+  position: relative;
+  min-width: 72px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  line-height: 1.05;
+}
+
+.stepper-time strong {
+  font-family: var(--font-round);
+  font-size: 1.45rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline dotted color-mix(in srgb, var(--muted) 60%, transparent);
+  text-underline-offset: 4px;
+}
+
+.stepper-time small {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.stepper-time input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* À deux : QR code, code reçu, code de la famille. */
+.row-qr {
+  justify-content: center;
+  padding: 12px;
+}
+
+.join-row .row-input {
+  flex: 1;
+  width: auto;
+  text-align: left;
+}
+
+.row-btn {
+  flex: none;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.row-btn:disabled {
+  background: var(--line);
+  color: var(--muted);
+}
+
+.row-sub .family-code {
+  padding: 0;
+  border: 0;
+  font-size: inherit;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+}
+
+/* Pied de Réglages : la marque, discrète. */
+.settings-foot {
+  --logo-ground: var(--surface);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 8px;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.settings-foot .wordmark {
+  font-size: 1rem;
+}
+
 /* --- Dodo : un appui pour « s'endort » / « se réveille » ---------------- */
 /* Couleur à part (lavande) pour tout ce qui touche au dodo : barre, lignes, fiche. */
 
 .sleepbar {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
+  gap: 8px;
   min-height: 44px;
   margin-bottom: 12px;
   padding: 3px 3px 3px 10px;
@@ -786,36 +1069,18 @@ a.action {
   background: color-mix(in srgb, var(--sleep) 22%, var(--surface));
 }
 
-.sleepbar-state {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.sleepbar-state .emoji {
+.sleepbar > .emoji {
   font-size: 17px;
 }
 
-.sleepbar-text {
+.sleepbar-title {
+  flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.sleepbar-text strong {
+  overflow: hidden;
   font-family: var(--font-round);
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
-}
-
-.sleepbar-text small {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 0.72rem;
-  font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -842,22 +1107,30 @@ a.action {
   opacity: 0.8;
 }
 
-/* Juste après l'appui : « Il y a 5 · 10 · 15 · 30 min ». */
+/* Juste après l'appui, sur la même ligne : « il y a 5 · 10 · 15 · 30 min ». */
 .sleep-shift {
-  flex-basis: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 5px;
-  padding: 0 0 3px;
+  padding-right: 3px;
 }
 
 .sleep-shift > span {
-  flex: 1;
-  min-width: 0;
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
+}
+
+.sleep-shift > span:first-child {
+  margin-right: auto;
+}
+
+.sleep-shift .chip-mini {
+  min-width: 42px;
 }
 
 .chip-mini {
@@ -922,119 +1195,9 @@ a.action {
   font-weight: 650;
 }
 
-/* Fiche d'un dodo : deux cartes (s'endort / se réveille), puis une rangée de corrections. */
-.sleep-edges {
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 6px;
-  margin: 2px 0 14px;
-}
-
-.sleep-edge {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  min-width: 0;
-  padding: 9px 12px;
-  border: 2px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--surface-2);
-  color: var(--text);
-  text-align: left;
-}
-
-.sleep-edge.on {
-  border-color: var(--sleep);
-  background: color-mix(in srgb, var(--sleep) 18%, var(--surface));
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sleep) 22%, transparent);
-}
-
-.sleep-edge:disabled {
-  opacity: 0.55;
-}
-
-.sleep-edge-label {
-  color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 750;
+/* Fiche d'un dodo : deux lignes « S'endort » / « Se réveille ». */
+.sleep-rows .row-label {
   white-space: nowrap;
-}
-
-.sleep-edge strong {
-  font-family: var(--font-round);
-  font-size: 1.7rem;
-  font-weight: 850;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.15;
-}
-
-.sleep-edge small {
-  color: var(--muted);
-  font-size: 0.74rem;
-  font-weight: 650;
-}
-
-.sleep-edges-duration {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  color: var(--sleep);
-  font-size: 0.82rem;
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.sleep-edges-duration::before {
-  content: '→';
-  color: var(--muted);
-  font-size: 1rem;
-}
-
-.sleep-edges-duration small {
-  color: var(--muted);
-  font-size: 0.7rem;
-  font-weight: 650;
-}
-
-.sleep-adjust-label {
-  margin: 0 0 6px;
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.sleep-adjust-label strong {
-  color: var(--sleep);
-}
-
-.sleep-adjust {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-  margin-bottom: 8px;
-}
-
-.sleep-adjust .chip-mini {
-  min-width: 0;
-  min-height: 40px;
-  padding: 0 2px;
-}
-
-/* « Heure… » : le sélecteur natif, invisible, posé sur le bouton. */
-.chip-clock {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-}
-
-.chip-clock input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
 }
 
 /* --- Inviter l'autre parent, installer l'app, réveil hors iPhone -------- */
@@ -1303,70 +1466,95 @@ a.action {
 }
 
 .weight-list {
-  display: flex;
-  flex-direction: column;
   margin-bottom: 8px;
-  border-radius: var(--radius);
-  background: var(--surface-2);
-  overflow: hidden;
 }
 
-.weight-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 52px;
-  padding: 6px 12px;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  text-align: left;
-}
-
-.weight-row + .weight-row {
-  border-top: 1px solid var(--line);
-}
-
-.weight-row:active {
-  background: var(--surface);
-}
-
-.weight-date,
 .weight-kg {
   display: flex;
   flex-direction: column;
-  font-weight: 750;
-}
-
-.weight-kg {
   align-items: flex-end;
+  color: var(--text);
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
 
-.weight-date small,
 .weight-kg small {
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 650;
 }
 
+/* Nouvelle pesée : le poids en grand, puis le jour d'un appui. */
 .weight-input {
   display: flex;
-  align-items: center;
+  align-items: baseline;
+  justify-content: center;
   gap: 8px;
+  margin: 8px 0 14px;
 }
 
-.weight-input .input {
-  flex: 1;
-  min-width: 0;
-  font-size: 1.4rem;
-  font-weight: 800;
+.weight-input input {
+  width: 5.2ch;
+  padding: 0 0 4px;
+  border: 0;
+  border-bottom: 2px solid var(--accent);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--font-round);
+  font-size: 2.6rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
-.weight-input > span {
+.weight-input input::placeholder {
+  color: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+
+.weight-input span {
   color: var(--muted);
+  font-size: 1.2rem;
   font-weight: 750;
+}
+
+.weight-hint {
+  margin-top: -6px;
+  text-align: center;
+}
+
+.weight-day {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-bottom: 6px;
+  background: var(--surface-2);
+}
+
+.weight-day button,
+.weight-other {
+  min-height: 40px;
+}
+
+.weight-other {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 750;
+}
+
+.weight-other.on {
+  background: var(--accent-soft);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.weight-other input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
 }
 
 /* --- 7 derniers jours ------------------------------------------------- */

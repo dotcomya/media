@@ -15,6 +15,20 @@ export function pushBlocker(): 'server' | 'install-ios' | 'browser' | null {
   return null;
 }
 
+let serverCheck: Promise<boolean> | null = null;
+
+/** Le serveur des rappels est-il installé ? (Vérifié une fois ; un échec sera revérifié plus tard.) */
+export function pushServerReady(): Promise<boolean> {
+  serverCheck ??= call<{ publicKey?: string }>(undefined, '?cle').then(
+    (r) => Boolean(r.publicKey),
+    () => false,
+  );
+  return serverCheck.then((ok) => {
+    if (!ok) serverCheck = null;
+    return ok;
+  });
+}
+
 async function call<T>(body?: object, query = ''): Promise<T> {
   const response = await fetch(`${FUNCTION}${query}`, {
     method: body ? 'POST' : 'GET',

@@ -7,7 +7,7 @@ import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 import { SidePicker } from './SidePicker';
 import { TagButton } from './Tag';
-import { TimeChips } from './TimeChips';
+import { TimeStepper } from './List';
 import { VolumePicker } from './VolumePicker';
 
 /** Corriger une saisie : ce qui s'est passé (sein, durée, volume), l'heure, ou la supprimer. */
@@ -53,7 +53,6 @@ export function EntrySheet({ entry, onClose }: { entry: Entry; onClose: () => vo
       }
     >
       <div class="field">
-        <span class="field-label">Ce qui s'est passé</span>
         <div class="tag-grid">
           {TAGS.map((tag) => (
             <TagButton key={tag} tag={tag} shape="card" on={tags.includes(tag)} onClick={() => toggle(tag)} />
@@ -67,7 +66,9 @@ export function EntrySheet({ entry, onClose }: { entry: Entry; onClose: () => vo
         )}
         {tags.includes('bottle') && <VolumePicker ml={ml} onChange={setMl} />}
       </div>
-      <TimeChips label="Heure" value={at} onChange={setAt} />
+      <div class="group-rows">
+        <TimeStepper name="Heure" label="Heure" value={at} onChange={setAt} />
+      </div>
     </Sheet>
   );
 }

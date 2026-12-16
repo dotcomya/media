@@ -48,22 +48,22 @@ const calls = async () => (await fetch('http://localhost:54321/__rappels')).json
     {
       const { ctx, page } = await open(browser, 'iphone', 'https://web.push.apple.com/iphone');
       await btn(page, 'Réglages').click();
-      await btn(page, 'Créer un code de partage').click();
-      check('iPhone dans Safari : « installez d’abord l’app »', /n'arrivent qu'à l'app installée/.test(await page.locator('.sheet').innerText()));
+      await btn(page, /^Créer un code de partage/).click();
+      check('iPhone dans Safari : « installez d’abord l’app »', /installez d'abord l'app/.test(await page.locator('.sheet').innerText()));
       await ctx.close();
     }
 
     // Pixel : activer, essai, puis une notification remise par Chrome.
     const { ctx, page } = await open(browser, 'pixel', 'https://fcm.googleapis.com/fcm/send/pixel');
     await btn(page, 'Réglages').click();
-    await btn(page, 'Créer un code de partage').click();
+    await btn(page, /^Créer un code de partage/).click();
     const family = (await page.locator('.family-code').innerText()).trim();
-    await btn(page, 'Activer les rappels sur ce téléphone').click();
-    await page.getByRole('button', { name: "Envoyer une notification d'essai" }).waitFor();
+    await page.getByRole('switch', { name: "Notification à l'heure du repas" }).click();
+    await page.getByRole('button', { name: 'Essayer une notification' }).waitFor();
     const subscribed = (await calls()).find((c) => c.action === 'abonner' && c.family === family);
     check('Pixel : abonné auprès du serveur, avec son carnet', subscribed?.subscription?.endpoint === 'https://fcm.googleapis.com/fcm/send/pixel');
     await page.screenshot({ path: 'e2e/shots/pixel-rappels.png' });
-    await btn(page, "Envoyer une notification d'essai").click();
+    await btn(page, 'Essayer une notification').click();
     await page.waitForTimeout(300);
     check('Pixel : essai demandé pour ce téléphone seulement', (await calls()).some((c) => c.action === 'essai' && c.endpoint === 'https://fcm.googleapis.com/fcm/send/pixel'));
     check('Pixel : « Essai envoyé »', /Essai envoyé/.test(await page.locator('.toast').innerText()));
@@ -90,7 +90,7 @@ const calls = async () => (await fetch('http://localhost:54321/__rappels')).json
 
     // Désactiver.
     await btn(page, 'Réglages').click();
-    await btn(page, 'Désactiver les rappels ici').click();
+    await page.getByRole('switch', { name: "Notification à l'heure du repas" }).click();
     await page.waitForTimeout(300);
     check('Pixel : désabonné', (await calls()).some((c) => c.action === 'desabonner' && c.endpoint === 'https://fcm.googleapis.com/fcm/send/pixel'));
     await ctx.close();
@@ -99,9 +99,9 @@ const calls = async () => (await fetch('http://localhost:54321/__rappels')).json
     {
       const { ctx, page } = await open(browser, 'iphone', 'https://web.push.apple.com/iphone', true);
       await btn(page, 'Réglages').click();
-      await btn(page, 'Créer un code de partage').click();
-      await btn(page, 'Activer les rappels sur ce téléphone').click();
-      await page.getByRole('button', { name: "Envoyer une notification d'essai" }).waitFor();
+      await btn(page, /^Créer un code de partage/).click();
+      await page.getByRole('switch', { name: "Notification à l'heure du repas" }).click();
+      await page.getByRole('button', { name: 'Essayer une notification' }).waitFor();
       check('iPhone installé : abonné auprès du serveur', (await calls()).some((c) => c.action === 'abonner' && c.subscription?.endpoint === 'https://web.push.apple.com/iphone'));
       await ctx.close();
     }

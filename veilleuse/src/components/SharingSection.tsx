@@ -6,13 +6,13 @@ import { joinFamily, leaveFamily, syncNow } from '../sync/engine';
 import { newFamilyCode, normalizeFamilyCode } from '../sync/merge';
 import { syncAvailable } from '../sync/remote';
 import { showToast, useAppState } from '../store';
-import { Icon } from './Icon';
 import { InviteQr } from './InviteQr';
+import { Group, Row } from './List';
 
 const STATUS: Record<string, string> = {
-  syncing: 'Synchronisation…',
-  offline: 'Hors ligne : les saisies partiront au retour du réseau.',
-  error: 'Le serveur ne répond pas ; nouvel essai dans un instant.',
+  syncing: 'synchronisation…',
+  offline: 'hors ligne',
+  error: 'serveur injoignable',
 };
 
 /** Partager le suivi avec l'autre parent : un code famille, et les deux téléphones voient les mêmes lignes. */
@@ -23,6 +23,7 @@ export function SharingSection() {
   const [code, setCode] = useState('');
   // Le code tapé, ou le lien d'invitation collé tel quel.
   const valid = normalizeFamilyCode(code) ?? inviteFrom(code.slice(code.indexOf('#')));
+  if (!syncAvailable) return null;
 
   const start = async (family: string) => {
     await joinFamily(family);
@@ -42,54 +43,38 @@ export function SharingSection() {
     }
   };
 
+  const status = sync.status === 'ok' && sync.lastSyncAt ? `à jour ${formatClock(sync.lastSyncAt)}` : (STATUS[sync.status] ?? '');
+
   return (
-    <div class="field">
-      <span class="field-label">Partage avec l'autre parent</span>
-      {!syncAvailable ? (
-        <p class="hint">
-          Bientôt : maman et papa verront les mêmes lignes, chacun sur son téléphone. En attendant, tout reste sur ce téléphone.
-        </p>
-      ) : sync.family ? (
+    <Group title="À deux" aside={sync.family ? status : undefined}>
+      {sync.family ? (
         <>
-          <p class="family-code" aria-label="Code de partage">
-            {sync.family}
-          </p>
-          <p class="hint">
-            {sync.status === 'ok' && sync.lastSyncAt
-              ? `Partagé : les deux téléphones voient les mêmes lignes. Synchronisé à ${formatClock(sync.lastSyncAt)}.`
-              : (STATUS[sync.status] ?? 'Partagé : les deux téléphones voient les mêmes lignes.')}
-          </p>
-          <button type="button" class="action action-primary" onClick={() => invite(sync.family!)}>
-            <Icon name="share" />
-            Inviter l'autre parent (lien)
-          </button>
-          <button type="button" class="action" aria-expanded={showQr} onClick={() => setShowQr(!showQr)}>
-            {showQr ? 'Masquer le QR code' : 'Afficher le QR code'}
-          </button>
+          <Row icon="share" label="Inviter l'autre parent" onClick={() => invite(sync.family!)} chevron />
+          <Row label="QR code" sub="à viser avec l'autre téléphone" expanded={showQr} onClick={() => setShowQr(!showQr)} chevron />
           {showQr && (
-            <div class="invite-qr-box">
+            <div class="row row-qr">
               <InviteQr url={inviteUrl(sync.family)} />
-              <p class="hint">À viser avec l'appareil photo de l'autre téléphone, puis toucher le lien qui apparaît.</p>
             </div>
           )}
-          <button type="button" class="action" onClick={() => void syncNow()}>
-            Synchroniser maintenant
-          </button>
-          <button type="button" class="action action-danger" onClick={() => void leaveFamily()}>
-            Arrêter le partage sur ce téléphone
-          </button>
+          <Row
+            label="Synchroniser maintenant"
+            sub={
+              <>
+                code <span class="family-code">{sync.family}</span>
+              </>
+            }
+            onClick={() => void syncNow()}
+          />
+          <Row label="Arrêter le partage ici" danger onClick={() => void leaveFamily()} />
         </>
       ) : (
         <>
-          <p class="hint">Avec un code commun, maman et papa voient et complètent les mêmes lignes, chacun sur son téléphone.</p>
-          <button type="button" class="action" onClick={() => void start(newFamilyCode())}>
-            Créer un code de partage
-          </button>
+          <Row label="Créer un code de partage" sub="maman et papa voient les mêmes lignes" onClick={() => void start(newFamilyCode())} chevron />
           {joining ? (
-            <div class="join">
+            <div class="row join-row">
               <input
                 id="family-code"
-                class="input"
+                class="row-input"
                 type="text"
                 value={code}
                 placeholder="Code ou lien reçu"
@@ -99,17 +84,15 @@ export function SharingSection() {
                 aria-label="Code reçu"
                 onInput={(e) => setCode(e.currentTarget.value)}
               />
-              <button type="button" class="action action-primary" disabled={!valid} onClick={() => valid && void start(valid)}>
+              <button type="button" class="row-btn" disabled={!valid} onClick={() => valid && void start(valid)}>
                 Rejoindre
               </button>
             </div>
           ) : (
-            <button type="button" class="action" onClick={() => setJoining(true)}>
-              J'ai reçu un code
-            </button>
+            <Row label="J'ai reçu un code" onClick={() => setJoining(true)} chevron />
           )}
         </>
       )}
-    </div>
+    </Group>
   );
 }
