@@ -1,7 +1,7 @@
 // Service worker de Nous 3. Ce fichier est un modèle : au build, vite.config.ts
 // y injecte la version et la liste des fichiers de l'app (marqueurs en majuscules ci-dessous).
-const CACHE = 'veilleuse-e037b18f72ef';
-const PRECACHE = ["./","assets/index-CyGDszAE.js","assets/index-Cqfcy1rH.css","icons/apple-touch-icon.png","icons/favicon.svg","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","manifest.webmanifest"];
+const CACHE = 'veilleuse-2ec371865710';
+const PRECACHE = ["./","assets/index-CpSLVRZH.js","assets/index-CU7936vB.css","icons/apple-touch-icon.png","icons/favicon.svg","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","manifest.webmanifest"];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -46,4 +46,35 @@ self.addEventListener('fetch', (event) => {
     return;
   }
   event.respondWith(caches.match(request, { ignoreSearch: true }).then((cached) => cached || fetch(request)));
+});
+
+// Rappel envoyé par le serveur (fonction nous3-rappels) : notification, même app fermée.
+self.addEventListener('push', (event) => {
+  let message = {};
+  try {
+    message = event.data ? event.data.json() : {};
+  } catch {
+    message = { body: event.data ? event.data.text() : '' };
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title || 'Nous 3', {
+      body: message.body || '',
+      tag: message.tag || 'nous3',
+      renotify: true,
+      icon: new URL('icons/icon-192.png', self.registration.scope).href,
+      vibrate: [300, 150, 300, 150, 600],
+      data: { url: self.registration.scope },
+    }),
+  );
+});
+
+// Toucher la notification ouvre l'app (ou la ramène au premier plan).
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => w.url.startsWith(self.registration.scope));
+      return open ? open.focus() : self.clients.openWindow(event.notification.data?.url || './');
+    }),
+  );
 });
