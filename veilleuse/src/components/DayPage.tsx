@@ -1,14 +1,14 @@
-import { useMemo, useState } from 'preact/hooks';
-import { alarmUrl, openAlarm } from '../lib/alarm';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { ANDROID_MISSING_HASH, alarmUrl, openAlarm } from '../lib/alarm';
 import { formatClock, formatIn, formatSpan } from '../lib/format';
 import { dayStats, nextFeedByEntry } from '../lib/summary';
-import { isIOS } from '../lib/platform';
+import { isAndroid, isIOS } from '../lib/platform';
 import { MINUTE, addDays } from '../lib/time';
 import { TAGS, feedBadge, isFeed, type Entry, type Sleep } from '../model';
 import { updateSettings, useAppState } from '../store';
 import { useDay } from '../useDay';
 import { AlarmInfoSheet } from './AlarmInfoSheet';
-import { AlarmSheet } from './AlarmSheet';
+import { AlarmSheet, restartGuide } from './AlarmSheet';
 import { DayBilan } from './DayBilan';
 import { Composer } from './Composer';
 import { DayStrip } from './DayStrip';
@@ -36,9 +36,10 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
   const { settings, sync, profile, sleeps } = useAppState();
   const [editing, setEditing] = useState<Entry | null>(null);
   const [editingSleep, setEditingSleep] = useState<Sleep | null>(null);
-  // Hors iPhone (Raccourcis n'existe pas) : on explique comment régler le réveil soi-même.
+  // Ni iPhone ni Android (ordinateur…) : on explique comment régler le réveil soi-même.
   const [infoAt, setInfoAt] = useState<number | null>(null);
-  const ios = isIOS();
+  // Vrai minuteur de l'Horloge : par Raccourcis sur iPhone, par l'appli Nous 3 Réveil sur Android.
+  const canAlarm = isIOS() || isAndroid();
   // Heure pour laquelle afficher le guide de l'alarme (premier réglage), sinon null.
   const [guideAt, setGuideAt] = useState<number | null>(null);
   // Un minuteur lancé plus tôt tourne encore : on montre comment l'arrêter avant d'en lancer un autre.
@@ -87,10 +88,27 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
   const onLogged = (entry: Entry) => {
     const at = entry.at + interval;
     // Saisie en retard dont le prochain repas est déjà passé : pas de réveil.
-    if (!ios || !isFeed(entry) || !settings.autoAlarm || at <= Date.now()) return;
+    if (!canAlarm || !isFeed(entry) || !settings.autoAlarm || at <= Date.now()) return;
     startAlarm(at);
   };
   const syncWarn = sync.status === 'offline' || sync.status === 'error';
+
+  // Chrome est revenu ici faute de trouver l'appli Nous 3 Réveil : on rouvre son installation.
+  // (À l'ouverture, ou sans rechargement quand seule la fin de l'adresse change.)
+  const nextAlarm = useRef(alarmAt ?? 0);
+  nextAlarm.current = alarmAt ?? Date.now() + interval;
+  useEffect(() => {
+    const appMissing = () => {
+      if (location.hash !== ANDROID_MISSING_HASH) return;
+      history.replaceState(null, '', `${location.pathname}${location.search}`);
+      restartGuide();
+      updateSettings({ alarmReady: false });
+      setGuideAt(nextAlarm.current);
+    };
+    appMissing();
+    window.addEventListener('hashchange', appMissing);
+    return () => window.removeEventListener('hashchange', appMissing);
+  }, []);
 
   return (
     <>
@@ -100,7 +118,7 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
           <Wordmark />
         </div>
         {alarmAt !== undefined &&
-          (!ios ? (
+          (!canAlarm ? (
             <button
               type="button"
               class="head-pill head-alarm"

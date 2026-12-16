@@ -11,7 +11,7 @@ import { showToast, updateProfile, updateSettings, useAppState } from '../store'
 import { Icon } from './Icon';
 import { InstallButton } from './InstallButton';
 import { RemindersSection } from './RemindersSection';
-import { isIOS } from '../lib/platform';
+import { isAndroid, isIOS } from '../lib/platform';
 import { LogoMark, Wordmark } from './Logo';
 import { SharingSection } from './SharingSection';
 import { Sheet } from './Sheet';
@@ -110,7 +110,7 @@ export function SettingsSheet({ onClose, onOpenWeek, onOpenWeight }: Props) {
         </p>
       </div>
 
-      {isIOS() ? (
+      {isIOS() || isAndroid() ? (
       <div class="field">
         <span class="field-label">Réveil après chaque tétée ou biberon</span>
         <div class="chips cols-2">
@@ -140,7 +140,7 @@ export function SettingsSheet({ onClose, onOpenWeek, onOpenWeight }: Props) {
           }}
         >
           <Icon name="alarm" />
-          Revoir le guide du raccourci
+          {isAndroid() ? 'Réinstaller le réveil (guide)' : 'Revoir le guide du raccourci'}
         </button>
       </div>
       ) : (

@@ -1,5 +1,6 @@
 import { alarmUrl } from '../lib/alarm';
 import { formatClock } from '../lib/format';
+import { isAndroid } from '../lib/platform';
 import { updateSettings } from '../store';
 import { Sheet } from './Sheet';
 
@@ -35,11 +36,17 @@ function LockScreen({ stop, keep }: { stop: number; keep: number }) {
 }
 
 /**
- * Un minuteur lancé plus tôt tourne encore : l'iPhone ne laisse pas une app l'arrêter.
+ * Un minuteur lancé plus tôt tourne encore : ni l'iPhone ni Android ne laissent une app l'arrêter.
  * Avant d'en lancer un nouveau, on montre comment arrêter l'ancien.
  */
 export function TimerSheet({ previous, at, onClose }: { previous: number; at: number; onClose: () => void }) {
   const earlier = previous < at;
+  const android = isAndroid();
+  const which = (
+    <>
+      celui qui affiche <strong>{earlier ? 'le moins' : 'le plus'} de temps</strong> : c'est l'ancien.
+    </>
+  );
   return (
     <Sheet
       title="Minuteur déjà en cours"
@@ -64,17 +71,23 @@ export function TimerSheet({ previous, at, onClose }: { previous: number; at: nu
       }
     >
       <p class="guide-text">
-        Le minuteur de <strong>{formatClock(previous)}</strong> sonnera quand même : l'iPhone ne laisse pas Nous 3
-        l'arrêter.
+        Le minuteur de <strong>{formatClock(previous)}</strong> sonnera quand même : {android ? 'Android' : "l'iPhone"}{' '}
+        ne laisse pas Nous 3 l'arrêter.
       </p>
-      <LockScreen stop={previous} keep={at} />
-      <p class="guide-text">
-        Après avoir lancé le nouveau, allumez l'écran verrouillé et touchez <strong>✕</strong> sur le minuteur qui
-        affiche <strong>{earlier ? 'le moins' : 'le plus'} de temps</strong> : c'est l'ancien.
-      </p>
-      <p class="guide-tip">
-        Autre possibilité : app Horloge, onglet Minuteurs.
-      </p>
+      {android ? (
+        <p class="guide-text">
+          Après avoir lancé le nouveau, ouvrez l'app <strong>Horloge</strong>, onglet <strong>Minuteur</strong>, et
+          supprimez {which}
+        </p>
+      ) : (
+        <>
+          <LockScreen stop={previous} keep={at} />
+          <p class="guide-text">
+            Après avoir lancé le nouveau, allumez l'écran verrouillé et touchez <strong>✕</strong> sur {which}
+          </p>
+          <p class="guide-tip">Autre possibilité : app Horloge, onglet Minuteurs.</p>
+        </>
+      )}
     </Sheet>
   );
 }

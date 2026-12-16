@@ -87,12 +87,6 @@ const calls = async () => (await fetch('http://localhost:54321/__rappels')).json
     );
     check('Notification affichée par l’app', shown.some((n) => n.title === "Lou : c'est l'heure du repas" && n.tag === 'repas'), JSON.stringify(shown));
 
-    // Le ⏰ d'Android annonce la notification.
-    await page.locator('.composer .tag-btn', { hasText: 'Tétée' }).click();
-    await page.getByRole('button', { name: /^Valider/ }).click();
-    await page.locator('.head-alarm').click();
-    check('Android : ⏰ annonce la notification', /une notification arrivera aussi à/.test(await page.getByRole('dialog').innerText()));
-    await btn(page, 'OK').click();
 
     // Désactiver.
     await btn(page, 'Réglages').click();

@@ -50,8 +50,9 @@ Le code vit dans le dossier `veilleuse/` (ancien nom de travail).
   « Ajouter un poids » : le poids (4,25 ou 4250) et la date. Chaque pesée
   affiche l'âge et son percentile ; on la touche pour la corriger. La date de
   naissance et le sexe sont demandés une fois (ou dans Réglages → Bébé).
-- **⏰ Réveil, systématique** : chaque tétée ou biberon validé lance un minuteur
-  iPhone jusqu'au prochain repas. Le bouton « ⏰ Réveil 21:06 » en haut le lance
+- **⏰ Réveil, systématique** : chaque tétée ou biberon validé lance un vrai
+  minuteur de l'Horloge jusqu'au prochain repas, sur iPhone (raccourci) comme sur
+  Android (appli Nous 3 Réveil). Le bouton « ⏰ Réveil 21:06 » en haut le lance
   aussi à la main ; on peut couper le réveil automatique dans Réglages. Si un
   minuteur lancé plus tôt tourne encore (bébé a mangé avant l'heure), l'app le
   signale avant d'en lancer un autre et montre comment l'arrêter : l'iPhone ne
@@ -118,13 +119,45 @@ chaque écran de Raccourcis et entoure l'endroit à toucher ; il reprend à la m
 Le bouton n'apparaît que si le prochain repas est à venir. Non encore vérifié
 sur un iPhone réel : faire un essai de jour avant de s'y fier la nuit.
 
-**Sur Android**, Raccourcis n'existe pas, et Chrome refuse d'ouvrir le
-minuteur de l'Horloge pour une page web (il n'ouvre que les apps qui
-l'autorisent explicitement, ce que l'Horloge ne fait pas). Le réveil
-automatique est donc propre à l'iPhone. Sur Android, la pastille ⏰ affiche
-l'heure du prochain repas ; la toucher donne le moyen le plus court de régler
-le minuteur soi-même (« Ok Google, minuteur de 2 heures 26 », ou Horloge →
-Minuteur). Aucun guide Raccourcis n'y apparaît.
+### Sur Android : l'appli « Nous 3 Réveil »
+
+Raccourcis n'existe pas, et Chrome refuse d'ouvrir le minuteur de l'Horloge
+pour une page web : il n'ouvre que les applis qui l'acceptent (catégorie
+`BROWSABLE`), ce que l'Horloge ne fait pas. D'où une mini-appli Android
+(dossier [`android/`](android/), 25 Ko, une seule permission : régler un
+minuteur) qui fait le pont, comme le raccourci sur iPhone :
+
+- Nous 3 ouvre `intent://minuteur?minutes=150#Intent;scheme=nous3;package=fr.nous3.reveil;S.browser_fallback_url=…;end`
+  dans le même appui que « Valider » ;
+- l'appli, sans écran, demande aussitôt à l'Horloge un minuteur
+  (`AlarmClock.ACTION_SET_TIMER`, sans passer par son écran), affiche « Réveil
+  dans 2 h 30 » et se referme. Le minuteur de l'Horloge sonne comme une alarme,
+  même en silencieux ;
+- si l'appli n'est pas installée, Chrome revient sur Nous 3
+  (`#reveil-android`), qui rouvre le guide d'installation.
+
+Le guide (premier repas, ou Réglages → « Réinstaller le réveil ») tient en
+3 étapes : **Télécharger** (`nous3-reveil.apk`, servi avec le site),
+**Installer** (autoriser Chrome à installer des applis la première fois ; si
+Play Protect parle d'appli inconnue : « Plus de détails » → « Installer quand
+même »), **Essayer** (minuteur d'1 minute). Comme sur iPhone, un minuteur déjà
+en cours n'est pas arrêté par le suivant : Nous 3 prévient et indique lequel
+supprimer dans Horloge → Minuteur.
+
+Construction, sans Gradle, avec les outils officiels du SDK
+(`build-tools;37.0.0`, `platforms;android-36`) :
+
+```bash
+ANDROID_SDK=… KEYSTORE=… KEYSTORE_PASS=… android/build.sh   # → public/nous3-reveil.apk
+```
+
+Le script teste d'abord la lecture du lien (Java seul), puis compile, aligne et
+signe (schémas v2 et v3). La clé de signature n'est pas dans le dépôt : une
+nouvelle version signée avec une autre clé demande de désinstaller l'ancienne
+d'abord (aucune donnée n'y est gardée). Google prévoit d'exiger en 2027 des
+développeurs vérifiés pour installer une appli hors Play Store ; il faudra
+alors un compte développeur (la formule « diffusion limitée » suffit pour
+quelques téléphones) ou passer par le parcours avancé d'Android.
 
 ## Rappels : une notification à l'heure du prochain repas
 
@@ -406,7 +439,11 @@ veilleuse/
 
 ## Vérifications effectuées
 
-- 54 tests unitaires (`npm test`) : rappels (chiffrement identique à
+- Appli Android : 15 tests de la lecture du lien (`android/build.sh`), manifeste
+  et contenu vérifiés dans l'APK construit (permission unique, activité ouverte
+  par Chrome, signature v2/v3). Pas d'émulateur ici : l'essai réel sur le Pixel
+  se fait avec « Essayer » dans le guide.
+- 56 tests unitaires (`npm test`) : liens du réveil (iPhone et Android) ; rappels (chiffrement identique à
   l'exemple de la RFC 8291 octet pour octet, signature VAPID vérifiée, échéance,
   cycle complet contre une fausse base : deux téléphones avertis une seule fois,
   téléphone désinstallé oublié, essai sur le seul téléphone demandeur, messages
@@ -444,7 +481,9 @@ NODE_PATH=$(npm root -g) node e2e/push.cjs       # rappels (Chromium complet)
 NODE_PATH=$(npm root -g) node e2e/upgrade.cjs <version en ligne> dist   # mise à jour sans perte
 ```
 
-`app.cjs` : dodo en un appui (endormissement, réveil, nuit à cheval sur minuit,
+`app.cjs` : guide d'installation de Nous 3 Réveil sur Android (téléchargement
+servi par le site, essai, minuteur lancé après chaque repas, retour au guide
+si l'appli manque), dodo en un appui (endormissement, réveil, nuit à cheval sur minuit,
 correction), réveil automatique sur iPhone et explication sur Android,
 installation en un appui sur Android, lien d'invitation, guide Raccourcis,
 chrono, vue 7 jours avec le dodo, courbe de poids, aucune page qui défile en

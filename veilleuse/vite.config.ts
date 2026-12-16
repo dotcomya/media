@@ -5,8 +5,8 @@ import { join, relative } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 
 // Fichiers de public/ qui ne doivent pas être mis en cache par le service worker
-// (les écrans de lancement iOS ne sont lus qu'à l'installation).
-const NOT_PRECACHED = /^splash\//;
+// (les écrans de lancement iOS ne sont lus qu'à l'installation, l'appli Android qu'une fois).
+const NOT_PRECACHED = /^splash\/|\.apk$/;
 
 function listFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

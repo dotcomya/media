@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
-import { ALARM_SHORTCUT, alarmUrl } from '../lib/alarm';
+import { ALARM_SHORTCUT, ANDROID_APK, alarmUrl } from '../lib/alarm';
+import { isAndroid } from '../lib/platform';
 import { formatClock, formatSpan } from '../lib/format';
 import { MINUTE } from '../lib/time';
 import { updateSettings, useAppState } from '../store';
@@ -18,6 +19,9 @@ function savedStep(): number {
     return 0;
   }
 }
+
+/** L'appli Android manque (Chrome est revenu sur Nous 3) : le guide repart de la première étape. */
+export const restartGuide = (): void => saveStep(0);
 
 function saveStep(step: number): void {
   try {
@@ -63,7 +67,7 @@ interface Step {
   body: ComponentChildren;
 }
 
-const STEPS: Step[] = [
+const IOS_STEPS: Step[] = [
   {
     title: "Ouvrez l'app Raccourcis",
     art: <ScreenNew />,
@@ -154,11 +158,70 @@ const STEPS: Step[] = [
   },
 ];
 
+// Android : la petite appli « Nous 3 Réveil » lance le minuteur de l'Horloge (voir lib/alarm.ts).
+const ANDROID_STEPS: Step[] = [
+  {
+    title: 'Téléchargez Nous 3 Réveil',
+    art: null,
+    body: (
+      <>
+        <p class="guide-text">
+          Une mini-app de 25 Ko, à installer une seule fois : c'est elle qui lance le minuteur de l'Horloge pour Nous 3
+          (Android ne le permet pas à une page web).
+        </p>
+        <a class="action guide-btn" href={ANDROID_APK} download>
+          <Icon name="download" size={20} />
+          Télécharger Nous 3 Réveil
+        </a>
+        <p class="guide-tip">
+          Si Chrome prévient que ce type de fichier peut être dangereux, touchez <strong>Télécharger quand même</strong>.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: 'Installez-la',
+    art: null,
+    body: (
+      <>
+        <p class="guide-text">
+          <N n={1} /> Touchez la notification <strong>nous3-reveil.apk</strong> (ou Fichiers › Téléchargements).{' '}
+          <N n={2} /> La première fois, Android demande d'autoriser Chrome : <strong>Paramètres</strong> ›{' '}
+          <strong>Autoriser cette source</strong>, puis revenez. <N n={3} /> Touchez <strong>Installer</strong>.
+        </p>
+        <p class="guide-tip">
+          Play Protect parle d'appli inconnue ? Touchez <strong>Plus de détails</strong> ›{' '}
+          <strong>Installer quand même</strong>. Nous 3 Réveil n'a qu'une permission : régler un minuteur.
+        </p>
+      </>
+    ),
+  },
+  {
+    title: 'Essayez',
+    art: null,
+    body: (
+      <>
+        <p class="guide-text">
+          Touchez <strong>Essayer</strong> : l'Horloge démarre un minuteur d'1 minute et « Réveil dans 1 min »
+          s'affiche. S'il sonne, c'est gagné.
+        </p>
+        <a class="action guide-btn" href={alarmUrl(Date.now() + MINUTE)}>
+          <Icon name="alarm" size={20} />
+          Essayer : sonne dans 1 min
+        </a>
+        <p class="guide-tip">Nous 3 revient à la première étape ? L'appli n'est pas encore installée.</p>
+      </>
+    ),
+  },
+];
+
 /**
- * Premier réveil : guide pas à pas pour créer, une fois, le raccourci qui démarre
- * le minuteur de l'iPhone. Les fois suivantes, l'app le lance directement.
+ * Premier réveil : guide pas à pas pour créer, une fois, le raccourci qui démarre le minuteur
+ * de l'iPhone (ou installer l'appli qui le fait sur Android). Ensuite, l'app le lance directement.
  */
 export function AlarmSheet({ at, onClose }: { at: number; onClose: () => void }) {
+  const android = isAndroid();
+  const STEPS = android ? ANDROID_STEPS : IOS_STEPS;
   const [step, setStep] = useState(() => Math.min(savedStep(), STEPS.length - 1));
   useEffect(() => saveStep(step), [step]);
   const current = STEPS[step];
@@ -223,8 +286,9 @@ export function AlarmSheet({ at, onClose }: { at: number; onClose: () => void })
       </div>
       {step === 0 && (
         <p class="guide-tip guide-intro">
-          Une seule fois, 2 minutes. Ensuite, chaque tétée ou biberon fait sonner l'iPhone à l'heure du prochain repas,
-          même en mode silencieux, sans laisser d'alarmes en trop.
+          {android
+            ? "Une seule fois, 1 minute. Ensuite, chaque tétée ou biberon lance un vrai minuteur de l'Horloge jusqu'au prochain repas : il sonne comme une alarme, même en silencieux."
+            : "Une seule fois, 2 minutes. Ensuite, chaque tétée ou biberon fait sonner l'iPhone à l'heure du prochain repas, même en mode silencieux, sans laisser d'alarmes en trop."}
         </p>
       )}
       <h3 class="guide-title">{current.title}</h3>

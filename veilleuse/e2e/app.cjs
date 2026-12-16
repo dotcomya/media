@@ -73,19 +73,54 @@ async function sleepFlow(page, name) {
     check(`${kind} : page sans défilement (tétée cochée + dodo)`, await noPageScroll(page));
     await page.screenshot({ path: `e2e/shots/${kind}-saisie.png` });
     await page.getByRole('button', { name: /^Valider/ }).click();
+    // Premier réveil : le guide d'installation de Nous 3 Réveil (pas celui de Raccourcis).
+    const guide = page.getByRole('dialog', { name: 'Créer le réveil' });
+    check(`${kind} : premier réveil → guide Android`, (await guide.innerText()).includes('Téléchargez Nous 3 Réveil') && (await links(page)).length === 0);
+    const apk = page.getByRole('link', { name: 'Télécharger Nous 3 Réveil' });
+    const apkHref = await apk.getAttribute('href');
+    const served = await page.evaluate(async (href) => {
+      const r = await fetch(href);
+      const bytes = new Uint8Array(await r.arrayBuffer());
+      return { status: r.status, zip: bytes[0] === 0x50 && bytes[1] === 0x4b, size: bytes.length };
+    }, apkHref);
+    check(`${kind} : l’appli se télécharge depuis le site`, apkHref === 'nous3-reveil.apk' && (await apk.getAttribute('download')) !== null && served.status === 200 && served.zip, JSON.stringify(served));
     await page.waitForTimeout(300);
-    check(`${kind} : pas de raccourci iPhone ni de guide`, (await links(page)).length === 0 && (await page.getByRole('dialog').count()) === 0);
-    await page.locator('.head-alarm').click();
-    const info = page.getByRole('dialog', { name: /Prochain repas à/ });
-    const infoText = await info.innerText();
-    check(`${kind} : ⏰ explique le minuteur Android`, /Ok Google, minuteur de 2 heures 30/.test(infoText) && /Horloge/.test(infoText), infoText.split('\n')[0]);
-    await page.waitForTimeout(300);
-    await page.screenshot({ path: `e2e/shots/${kind}-reveil.png` });
-    await btn(page, 'OK').click();
+    await page.screenshot({ path: `e2e/shots/${kind}-guide-1.png` });
+    await btn(page, 'Suivant').click();
+    check(`${kind} : étape « Installez-la »`, (await guide.innerText()).includes('Installer quand même'));
+    await btn(page, 'Suivant').click();
+    const tryHref = await page.getByRole('link', { name: /Essayer/ }).getAttribute('href');
+    check(
+      `${kind} : « Essayer » ouvre Nous 3 Réveil pour 1 min, avec retour au guide si absente`,
+      tryHref.startsWith('intent://minuteur?minutes=1#Intent;scheme=nous3;package=fr.nous3.reveil;S.browser_fallback_url=') &&
+        decodeURIComponent(tryHref).includes('#reveil-android'),
+      tryHref,
+    );
+    await page.screenshot({ path: `e2e/shots/${kind}-guide-3.png` });
+    await page.getByRole('link', { name: /Terminé/ }).click();
+    const first = (await links(page))[0] || '';
+    check(`${kind} : « Terminé » lance le vrai minuteur (2 h 30)`, /^intent:\/\/minuteur\?minutes=1(49|50)#Intent;scheme=nous3;package=fr\.nous3\.reveil;/.test(first) && (await page.getByRole('dialog').count()) === 0, first);
+    // Ensuite, chaque tétée lance le minuteur sans rien demander.
+    await page.waitForTimeout(5200);
+    await tag(page, 'Biberon').click();
+    await page.getByRole('button', { name: /^Valider/ }).click();
+    const all = await links(page);
+    check(`${kind} : ensuite, chaque repas lance le minuteur directement`, all.length === 2 && all[1].startsWith('intent://minuteur?minutes=150#') && (await page.getByRole('dialog').count()) === 0, all[1]);
+    check(`${kind} : ⏰ = lien direct vers le minuteur`, ((await page.locator('a.head-alarm').getAttribute('href')) || '').startsWith('intent://minuteur?minutes='));
+    // Appli absente : Chrome revient sur Nous 3 (#reveil-android) → le guide repart du début.
+    await page.evaluate(() => { location.hash = 'reveil-android'; });
+    const reopened = page.getByRole('dialog', { name: 'Créer le réveil' });
+    check(`${kind} : appli absente → guide rouvert à la 1re étape`, (await reopened.innerText()).includes('Étape 1 sur 3') && !(await page.evaluate(() => location.hash)));
+    await btn(page, 'Plus tard').click();
+    await page.goto(`${URL}#reveil-android`);
+    await page.locator('.composer').waitFor();
+    check(`${kind} : idem si Chrome recharge la page`, (await page.getByRole('dialog', { name: 'Créer le réveil' }).innerText()).includes('Étape 1 sur 3'));
+    await btn(page, 'Plus tard').click();
+    check(`${kind} : ⏰ rouvre le guide tant que l’appli manque`, (await page.locator('button.head-alarm').count()) === 1);
     // Installation en un appui (Chrome a proposé l'installation).
     await offerInstall(page);
     await btn(page, 'Réglages').click();
-    check(`${kind} : pas de réglage « Raccourcis » sur Android`, (await page.getByRole('button', { name: 'Revoir le guide du raccourci' }).count()) === 0);
+    check(`${kind} : réglage du réveil propre à Android`, (await page.getByRole('button', { name: 'Réinstaller le réveil (guide)' }).isVisible()) && (await page.getByRole('button', { name: 'Revoir le guide du raccourci' }).count()) === 0);
     await btn(page, 'Installer Nous 3 sur ce téléphone').click();
     check(`${kind} : « Installer » ouvre l'installation de Chrome`, await page.evaluate(() => window.__installPrompted === true));
     await btn(page, 'Fermer').click();

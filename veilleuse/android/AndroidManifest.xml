@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Nous 3 Réveil : la petite appli Android qui permet à Nous 3 (une app web) de lancer le
+  minuteur de l'Horloge. Chrome refuse d'ouvrir l'Horloge pour une page web, mais il ouvre
+  une appli qui l'accepte (catégorie BROWSABLE) : Nous 3 ouvre nous3://minuteur?minutes=150,
+  cette appli démarre aussitôt un vrai minuteur de l'Horloge, puis disparaît.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="fr.nous3.reveil">
+
+    <!-- Permission ordinaire, accordée à l'installation : demander à l'Horloge un minuteur. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:supportsRtl="true">
+
+        <!-- Écran d'information (icône de l'appli) : à quoi elle sert, et un essai d'une minute. -->
+        <activity
+            android:name=".InfoActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Ouverte par Nous 3 depuis Chrome : aucun écran, juste le minuteur. -->
+        <activity
+            android:name=".MinuteurActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:host="minuteur" android:scheme="nous3" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

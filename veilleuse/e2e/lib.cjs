@@ -33,7 +33,7 @@ function report() {
   };
 }
 
-/** Un téléphone : contexte isolé, liens shortcuts:// interceptés (sur iPhone ils ouvriraient Raccourcis). */
+/** Un téléphone : contexte isolé, liens shortcuts:// et intent:// interceptés (ils ouvriraient Raccourcis ou Nous 3 Réveil). */
 async function phone(browser, kind, url, errors) {
   const ctx = await browser.newContext({
     ...PHONES[kind],
@@ -53,7 +53,7 @@ async function phone(browser, kind, url, errors) {
     document.addEventListener(
       'click',
       (e) => {
-        const a = e.target.closest && e.target.closest('a[href^="shortcuts:"]');
+        const a = e.target.closest && e.target.closest('a[href^="shortcuts:"], a[href^="intent:"]');
         if (a) {
           e.preventDefault();
           window.__links.push(a.href);
