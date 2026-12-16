@@ -12,7 +12,9 @@ async function sleepFlow(page, name) {
   check(`${name} : barre dodo, « S’endort »`, (await bar.innerText()).includes('Éveil') && (await btn(page, 'S’endort').isVisible()));
   await btn(page, 'S’endort').click();
   check(`${name} : un appui → dodo en cours`, (await bar.getAttribute('class')).includes('is-asleep') && (await btn(page, 'Se réveille').isVisible()));
-  check(`${name} : ligne « dort… » dans la liste`, (await page.locator('.log-sleep').first().innerText()).includes('dort'));
+  check(`${name} : ligne « Dort… » dans la liste`, (await page.locator('.log-sleep').first().innerText()).includes('Dort'));
+  const gap = await page.evaluate(() => document.querySelector('.composer').getBoundingClientRect().top - document.querySelector('.sleepbar').getBoundingClientRect().bottom);
+  check(`${name} : barre dodo détachée des boutons`, gap >= 10, `${gap}px`);
   // Appui tardif : « il y a 10 min ».
   check(`${name} : « Il y a 5 · 10 · 15 · 30 min » après l’appui`, (await page.locator('.sleep-shift .chip-mini').count()) === 4);
   check(`${name} : page sans défilement avec les décalages`, await noPageScroll(page));
@@ -36,14 +38,34 @@ async function sleepFlow(page, name) {
   // Réveillé 5 min avant l'appui.
   await btn(page, '5 min').click();
   const row = (await page.locator('.log-sleep').first().innerText()).replace(/\s+/g, ' ');
-  check(`${name} : réveil reculé de 5 min → « 45 min → HH:MM »`, /45 min → \d\d:\d\d/.test(row), row);
-  // Corriger dans la fiche : endormie 15 min plus tôt.
+  check(`${name} : réveil reculé de 5 min → « Dodo · 45 min jusqu'à HH:MM »`, /Dodo · 45 min\s*jusqu'à \d\d:\d\d/.test(row), row);
+  // Fiche : deux cartes, on corrige l'endormissement (choisi d'office), puis le réveil.
   await page.locator('.log-sleep').first().click();
-  await page.getByRole('dialog').getByRole('button', { name: '−15 min' }).first().click();
-  check(`${name} : la fiche montre la nouvelle durée`, (await page.getByRole('dialog').innerText()).includes('Durée : 1 h.'));
+  const sheet = page.getByRole('dialog', { name: 'Dodo' });
+  check(`${name} : fiche compacte, « Corriger l’endormissement »`, (await sheet.locator('.sleep-edge').count()) === 2 && /Corriger l’endormissement/.test(await sheet.innerText()) && (await sheet.locator('.chip-mini').count()) === 5);
+  await sheet.getByRole('button', { name: '−15 min' }).click();
+  check(`${name} : durée mise à jour (1 h)`, (await sheet.locator('.sleep-edges-duration').innerText()).startsWith('1 h'));
+  await sheet.getByRole('button', { name: /Se réveille/ }).click();
+  check(`${name} : carte « Se réveille » choisie → « Corriger le réveil »`, /Corriger le réveil/.test(await sheet.innerText()) && (await sheet.getByRole('button', { name: /Se réveille/ }).getAttribute('aria-pressed')) === 'true');
+  await sheet.getByRole('button', { name: '−5 min' }).click();
+  check(`${name} : réveil corrigé (55 min)`, (await sheet.locator('.sleep-edges-duration').innerText()).startsWith('55 min'));
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `e2e/shots/${name}-fiche-dodo.png` });
   await btn(page, 'Enregistrer').click();
   const sleep = (await items(page)).find((i) => i.kind === 'sleep');
-  check(`${name} : dodo corrigé (1 h)`, sleep && Math.round((sleep.endAt - sleep.at) / MIN) === 60);
+  check(`${name} : dodo enregistré (55 min)`, sleep && Math.round((sleep.endAt - sleep.at) / MIN) === 55);
+  // L'heure exacte, par le sélecteur natif.
+  await page.locator('.log-sleep').first().click();
+  const startClock = await page.evaluate((at) => { const d = new Date(at - 10 * 60_000); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }, sleep.at);
+  await page.getByLabel('Heure exacte').fill(startClock);
+  check(`${name} : « Heure… » règle l’heure exacte`, (await page.locator('.sleep-edge').first().innerText()).includes(startClock), startClock);
+  await btn(page, 'Fermer').click();
+  // Deux appuis coup sur coup : pas de dodo de 0 min.
+  await page.waitForTimeout(5200);
+  const before = (await items(page)).filter((i) => i.kind === 'sleep').length;
+  await btn(page, 'S’endort').click();
+  await btn(page, 'Se réveille').click();
+  check(`${name} : « Se réveille » aussitôt → dodo annulé, pas de ligne à 0 min`, (await items(page)).filter((i) => i.kind === 'sleep').length === before && /Dodo annulé/.test(await page.locator('.toast').innerText()));
 }
 
 (async () => {
@@ -133,6 +155,7 @@ async function sleepFlow(page, name) {
     const { ctx, page } = await phone(browser, 'iphone', URL, errors);
     // Un dodo hier après-midi, pour la vue 7 jours.
     await btn(page, 'S’endort').click();
+    await btn(page, '10 min').click();
     await page.waitForTimeout(5200);
     await btn(page, 'Se réveille').click();
     const yesterday = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(14, 0, 0, 0); return d.getTime(); });

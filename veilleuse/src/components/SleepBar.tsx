@@ -61,8 +61,7 @@ export function SleepBar() {
         onClick={() => {
           const base = Date.now();
           if (current) {
-            endSleep(base);
-            setTapped({ edge: 'end', id: current.id, base, minutes: 0 });
+            setTapped(endSleep(base) ? { edge: 'end', id: current.id, base, minutes: 0 } : null);
           } else {
             setTapped({ edge: 'start', id: startSleep(base).id, base, minutes: 0 });
           }

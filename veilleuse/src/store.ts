@@ -268,15 +268,25 @@ export function startSleep(at = Date.now()): Sleep {
   return sleep;
 }
 
-/** Bébé se réveille : un appui, le dodo en cours se termine. */
-export function endSleep(at = Date.now()): void {
+/**
+ * Bébé se réveille : un appui, le dodo en cours se termine. Moins d'une minute après
+ * « S'endort », c'était un appui de trop : le dodo est retiré. Renvoie false dans ce cas.
+ */
+export function endSleep(at = Date.now()): boolean {
   const sleep = currentSleep(state.sleeps);
-  if (!sleep) return;
+  if (!sleep) return false;
+  if (at - sleep.at < 60_000) {
+    softDelete(sleep);
+    vibrate();
+    showToast('Dodo annulé (moins d’une minute)', () => upsertItem({ ...sleep, deletedAt: null, updatedAt: Date.now() }));
+    return false;
+  }
   upsertItem({ ...sleep, endAt: Math.max(at, sleep.at), updatedAt: Date.now() });
   vibrate([15, 40, 15]);
   showToast(`Réveil à ${formatClock(at)} · ${formatSpan(at - sleep.at)} de dodo`, () =>
     upsertItem({ ...sleep, endAt: null, updatedAt: Date.now() }),
   );
+  return true;
 }
 
 /**

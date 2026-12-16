@@ -62,11 +62,6 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
       ...daySleeps.map((item) => ({ sleep: true as const, item, at: Math.max(item.at, day.day) })),
     ].sort((a, b) => b.at - a.at);
   }, [day.list, sleeps, day.day]);
-  // Prochain repas au moment d'un dodo : celui de la dernière saisie avant lui.
-  const nextAtTime = (at: number) => {
-    const before = day.entries.filter((e) => e.at <= at).reduce<Entry | null>((last, e) => (!last || e.at > last.at ? e : last), null);
-    return before ? nextById.get(before.id) : undefined;
-  };
   // Heure du prochain repas maintenant ; l'alarme n'a de sens que si elle est à venir.
   const nextAt = latestId ? nextById.get(latestId) : undefined;
   const alarmAt = nextAt !== undefined && nextAt > day.now ? nextAt : undefined;
@@ -178,7 +173,6 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
             rows.map((row) => {
               if (row.sleep) {
                 const sleep = row.item;
-                const next = nextAtTime(sleep.at);
                 return (
                   <button type="button" key={sleep.id} class="log-row log-sleep" onClick={() => setEditingSleep(sleep)}>
                     <span class="log-time">
@@ -190,15 +184,19 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
                         😴
                       </span>
                       {sleep.endAt === null ? (
-                        <span>dort…</span>
+                        <span>
+                          <strong>Dort…</strong>
+                          <small>depuis {formatSpan(day.now - sleep.at)}</small>
+                        </span>
                       ) : (
                         <span>
-                          {formatSpan(sleep.endAt - sleep.at)}
-                          <small> → {formatClock(sleep.endAt)}</small>
+                          <strong>Dodo · {formatSpan(sleep.endAt - sleep.at)}</strong>
+                          <small>jusqu'à {formatClock(sleep.endAt)}</small>
                         </span>
                       )}
                     </span>
-                    <span class="log-next">{next === undefined ? <small>—</small> : <strong>{formatClock(next)}</strong>}</span>
+                    {/* Pas d'heure de repas sur une ligne de dodo : elle se lit d'un coup d'œil. */}
+                    <span class="log-next" aria-hidden="true" />
                   </button>
                 );
               }

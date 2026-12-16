@@ -27,6 +27,7 @@ async function syncNow(page) {
     await mom.getByRole('button', { name: /^Valider/ }).click();
     if (await mom.getByRole('dialog').count()) await btn(mom, 'Plus tard').click(); // guide du raccourci
     await btn(mom, 'S’endort').click();
+    await btn(mom, '10 min').click(); // endormie il y a 10 min
     await btn(mom, 'Réglages').click();
     await btn(mom, 'Créer un code de partage').click();
     const code = (await mom.locator('.family-code').innerText()).trim();
@@ -70,6 +71,7 @@ async function syncNow(page) {
     // Maman lance un nouveau dodo → le Pixel le reçoit.
     await mom.waitForTimeout(5200);
     await btn(mom, 'S’endort').click();
+    await btn(mom, '10 min').click();
     await mom.waitForTimeout(1500);
     check('Pixel : reçoit le dodo lancé sur l’iPhone', await until(async () => {
       await syncNow(dad);

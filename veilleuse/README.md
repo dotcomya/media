@@ -63,8 +63,11 @@ Le code vit dans le dossier `veilleuse/` (ancien nom de travail).
   réveil. Appui fait en retard ? Juste après, « Il y a 5 · 10 · 15 · 30 min »
   recule l'endormissement (ou le réveil) d'un appui ; retoucher le même
   décalage revient à l'heure de l'appui. Chaque dodo devient une ligne « 😴 1 h 20 → 22:30 » ; une nuit à
-  cheval sur minuit apparaît les deux jours. On touche la ligne pour corriger
-  les heures. La vue 7 jours ajoute le dodo par jour et sa moyenne.
+  cheval sur minuit apparaît les deux jours. Les dodos ont leur couleur
+  (lavande) : barre, lignes teintées avec un liseré, fiche. On touche la ligne :
+  deux cartes « S'endort » / « Se réveille », on touche celle à corriger et une
+  seule rangée agit dessus (−15, −5, +5, +15 min, ou « Heure… »). « Se réveille »
+  moins d'une minute après « S'endort » annule ce dodo (appui de trop). La vue 7 jours ajoute le dodo par jour et sa moyenne.
 - **Partage maman / papa** : un code commun, et les deux téléphones voient et
   complètent les mêmes lignes, **iPhone et Android mélangés**. Voir
   « Synchronisation » ci-dessous.

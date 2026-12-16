@@ -766,22 +766,24 @@ a.action {
 }
 
 /* --- Dodo : un appui pour « s'endort » / « se réveille » ---------------- */
+/* Couleur à part (lavande) pour tout ce qui touche au dodo : barre, lignes, fiche. */
 
 .sleepbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  min-height: 50px;
-  padding: 4px 4px 4px 12px;
-  border: 2px solid color-mix(in srgb, var(--sleep) 30%, var(--line));
-  border-radius: var(--radius);
-  background: var(--surface);
+  gap: 4px 8px;
+  min-height: 44px;
+  margin-bottom: 12px;
+  padding: 3px 3px 3px 10px;
+  border: 1.5px solid color-mix(in srgb, var(--sleep) 35%, var(--line));
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--sleep) 10%, var(--surface));
 }
 
 .sleepbar.is-asleep {
   border-color: var(--sleep);
-  background: color-mix(in srgb, var(--sleep) 16%, var(--surface));
+  background: color-mix(in srgb, var(--sleep) 22%, var(--surface));
 }
 
 .sleepbar-state {
@@ -792,6 +794,10 @@ a.action {
   gap: 8px;
 }
 
+.sleepbar-state .emoji {
+  font-size: 17px;
+}
+
 .sleepbar-text {
   min-width: 0;
   display: flex;
@@ -800,7 +806,7 @@ a.action {
 
 .sleepbar-text strong {
   font-family: var(--font-round);
-  font-size: 1rem;
+  font-size: 0.92rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
@@ -808,7 +814,7 @@ a.action {
 .sleepbar-text small {
   overflow: hidden;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -816,14 +822,14 @@ a.action {
 
 .sleepbar-btn {
   flex: none;
-  min-width: 100px;
-  min-height: 42px;
-  padding: 0 12px;
+  min-width: 92px;
+  min-height: 36px;
+  padding: 0 10px;
   border: 0;
-  border-radius: 11px;
+  border-radius: 10px;
   background: var(--sleep);
   color: var(--bg);
-  font-size: 0.95rem;
+  font-size: 0.88rem;
   font-weight: 800;
 }
 
@@ -842,28 +848,28 @@ a.action {
   display: flex;
   align-items: center;
   gap: 5px;
-  padding: 2px 4px 2px 0;
+  padding: 0 0 3px;
 }
 
 .sleep-shift > span {
   flex: 1;
   min-width: 0;
   color: var(--muted);
-  font-size: 0.76rem;
+  font-size: 0.72rem;
   font-weight: 700;
   white-space: nowrap;
 }
 
 .chip-mini {
   flex: none;
-  min-width: 52px;
-  min-height: 36px;
+  min-width: 48px;
+  min-height: 32px;
   padding: 0 6px;
-  border: 2px solid color-mix(in srgb, var(--sleep) 40%, var(--line));
-  border-radius: 10px;
+  border: 1.5px solid color-mix(in srgb, var(--sleep) 40%, var(--line));
+  border-radius: 9px;
   background: var(--surface);
   color: var(--text);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
@@ -873,9 +879,19 @@ a.action {
   background: color-mix(in srgb, var(--sleep) 28%, var(--surface));
 }
 
-/* Un dodo dans la liste du jour : durée et heure du réveil, à la place des quatre emojis. */
+.chip-mini:active {
+  background: color-mix(in srgb, var(--sleep) 20%, var(--surface));
+}
+
+/* Une ligne de dodo : teintée lavande, liseré à gauche, « Dodo · 1 h 20 · jusqu'à 08:55 ». */
 .log-row.log-sleep {
   grid-template-columns: 62px 1fr auto;
+  background: color-mix(in srgb, var(--sleep) 9%, transparent);
+  box-shadow: inset 3px 0 0 var(--sleep);
+}
+
+.log-sleep .log-time {
+  color: color-mix(in srgb, var(--sleep) 55%, var(--text));
 }
 
 .log-sleep .log-time small {
@@ -889,19 +905,136 @@ a.action {
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--sleep);
-  font-weight: 800;
-  font-variant-numeric: tabular-nums;
+  min-width: 0;
   white-space: nowrap;
 }
 
+.sleep-what strong {
+  color: var(--sleep);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
 .sleep-what small {
+  margin-left: 6px;
   color: var(--muted);
+  font-size: 0.8rem;
   font-weight: 650;
 }
 
-.log-sleep .log-next strong {
+/* Fiche d'un dodo : deux cartes (s'endort / se réveille), puis une rangée de corrections. */
+.sleep-edges {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 14px;
+}
+
+.sleep-edge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+}
+
+.sleep-edge.on {
+  border-color: var(--sleep);
+  background: color-mix(in srgb, var(--sleep) 18%, var(--surface));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sleep) 22%, transparent);
+}
+
+.sleep-edge:disabled {
+  opacity: 0.55;
+}
+
+.sleep-edge-label {
   color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.sleep-edge strong {
+  font-family: var(--font-round);
+  font-size: 1.7rem;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+.sleep-edge small {
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+.sleep-edges-duration {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--sleep);
+  font-size: 0.82rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.sleep-edges-duration::before {
+  content: '→';
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.sleep-edges-duration small {
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.sleep-adjust-label {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.sleep-adjust-label strong {
+  color: var(--sleep);
+}
+
+.sleep-adjust {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.sleep-adjust .chip-mini {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 2px;
+}
+
+/* « Heure… » : le sélecteur natif, invisible, posé sur le bouton. */
+.chip-clock {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.chip-clock input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
 }
 
 /* --- Inviter l'autre parent, installer l'app, réveil hors iPhone -------- */
