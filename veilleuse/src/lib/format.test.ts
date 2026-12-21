@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatAgo, formatClock, formatDayTitle, formatIn } from './format';
+import { formatAgo, formatClock, formatDayTitle, formatIn, formatShortSpan } from './format';
 import { addDays, startOfDay } from './time';
 
 const min = (n: number) => n * 60_000;
@@ -17,6 +17,13 @@ describe('formats', () => {
   it('temps restant', () => {
     expect(formatIn(min(0.5))).toBe('maintenant');
     expect(formatIn(min(72))).toBe('dans 1 h 12');
+  });
+
+  it('durée en bref, pour un compteur', () => {
+    expect(formatShortSpan(0)).toBe('0');
+    expect(formatShortSpan(min(45))).toBe('45min');
+    expect(formatShortSpan(min(120))).toBe('2h');
+    expect(formatShortSpan(min(9 * 60 + 5))).toBe('9h05');
   });
 
   it('heures en 24 h', () => {

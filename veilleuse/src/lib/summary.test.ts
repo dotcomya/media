@@ -7,6 +7,7 @@ import {
   entriesOfDay,
   nextFeedByEntry,
   sleepInDay,
+  sleepsOfDay,
   summarizeDay,
   weekStats,
 } from './summary';
@@ -169,6 +170,13 @@ describe('dodo et éveil', () => {
 
   it('compte un dodo en cours jusqu’à maintenant', () => {
     expect(sleepInDay([sleep(at(21, 20, 0), null)], day21, at(21, 22, 15))).toBe(2.25 * H);
+  });
+
+  it('liste les dodos d’un jour, du plus récent au plus ancien (la nuit sur les deux jours)', () => {
+    const live = sleep(at(22, 13, 0), null);
+    expect(sleepsOfDay([nap, night, live], day21).map((s) => s.id)).toEqual([night.id, nap.id]);
+    expect(sleepsOfDay([nap, night, live], addDays(day21, 1)).map((s) => s.id)).toEqual([live.id, night.id]);
+    expect(sleepsOfDay([{ ...nap, deletedAt: 1 }], day21)).toEqual([]);
   });
 
   it('dit depuis quand bébé est éveillé', () => {

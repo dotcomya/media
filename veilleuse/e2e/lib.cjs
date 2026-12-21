@@ -63,7 +63,7 @@ async function phone(browser, kind, url, errors) {
     );
   });
   await page.goto(url);
-  await page.locator('.composer').waitFor();
+  await page.locator('.tabs').waitFor();
   return { ctx, page };
 }
 
@@ -111,7 +111,7 @@ async function patchItem(page, find, patch) {
     [find.toString(), patch],
   );
   await page.reload();
-  await page.locator('.composer').waitFor();
+  await page.locator('.tabs').waitFor();
 }
 
 async function setSettings(page, patch) {
@@ -132,7 +132,7 @@ async function setSettings(page, patch) {
     patch,
   );
   await page.reload();
-  await page.locator('.composer').waitFor();
+  await page.locator('.tabs').waitFor();
 }
 
 /** Chrome (Android) propose l'installation : on simule l'événement. */
@@ -146,6 +146,30 @@ const offerInstall = (page) =>
     window.dispatchEvent(event);
   });
 
+/** Ajoute des éléments (saisies, dodos…) directement dans la base, puis recharge l'app. */
+async function seed(page, list) {
+  await page.evaluate(
+    (list) =>
+      new Promise((resolve) => {
+        const r = indexedDB.open('veilleuse');
+        r.onsuccess = () => {
+          const tx = r.result.transaction('events', 'readwrite');
+          for (const item of list) tx.objectStore('events').put({ createdAt: item.at, updatedAt: item.at, deletedAt: null, ...item });
+          tx.oncomplete = () => {
+            r.result.close();
+            resolve();
+          };
+        };
+      }),
+    list,
+  );
+  await page.reload();
+  await page.locator('.tabs').waitFor();
+}
+
+/** Passe sur l'onglet Repas ou Dodo. */
+const openTab = (page, name) => page.getByRole('tab', { name: new RegExp(`^${name}`) }).click();
+
 const until = async (fn, ms = 10_000) => {
   const start = Date.now();
   while (Date.now() - start < ms) {
@@ -155,4 +179,4 @@ const until = async (fn, ms = 10_000) => {
   return false;
 };
 
-module.exports = { chromium, PHONES, report, phone, btn, tag, links, noPageScroll, items, patchItem, setSettings, offerInstall, until };
+module.exports = { chromium, PHONES, report, phone, btn, tag, links, noPageScroll, items, patchItem, setSettings, seed, openTab, offerInstall, until };

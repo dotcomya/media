@@ -67,3 +67,12 @@ export function formatStopwatch(ms: number): string {
   const rest = `${pad(Math.floor((s % 3600) / 60))}:${pad(s % 60)}`;
   return h ? `${h}:${rest}` : rest;
 }
+
+/** Durée en bref, pour un compteur : « 9h10 », « 45min », « 0 ». */
+export function formatShortSpan(ms: number): string {
+  const minutes = Math.floor(Math.max(0, ms) / MINUTE);
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return m ? `${m}min` : '0';
+  return m ? `${h}h${pad(m)}` : `${h}h`;
+}

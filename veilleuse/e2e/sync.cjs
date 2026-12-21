@@ -3,7 +3,9 @@
 // Usage : VITE_SYNC_URL=http://localhost:54321 VITE_SYNC_KEY=test-key npx vite build --outDir dist-sync-test
 //         node e2e/mock-supabase.cjs &  npx vite preview --outDir dist-sync-test --port 4174 &
 //         NODE_PATH=$(npm root -g) node e2e/sync.cjs
-const { chromium, report, phone, btn, tag, items, offerInstall, until } = require('./lib.cjs');
+const { chromium, report, phone, btn, tag, items, openTab, offerInstall, until } = require('./lib.cjs');
+
+const dodoTab = (page) => page.getByRole('tab', { name: /^Dodo/ });
 
 const URL = process.env.SYNC_URL || 'http://localhost:4174/';
 const { check, print } = report();
@@ -29,7 +31,8 @@ async function syncNow(page) {
     await btn(mom, 'Gauche').click();
     await mom.getByRole('button', { name: /^Valider/ }).click();
     if (await mom.getByRole('dialog').count()) await btn(mom, 'Plus tard').click(); // guide du raccourci
-    // Endormie il y a 15 min : « Début », puis « S'endort ».
+    // Endormie il y a 15 min : onglet Dodo, « Début », puis « S'endort ».
+    await openTab(mom, 'Dodo');
     await mom.locator('.sleep-zone .sleep-when').click();
     await mom.getByRole('button', { name: '−15 min' }).click();
     await btn(mom, 'OK').click();
@@ -59,18 +62,21 @@ async function syncNow(page) {
     await btn(dad, 'Voir le carnet').click();
     check('Pixel : l’adresse ne garde pas l’invitation', !(await dad.evaluate(() => location.hash)));
     check('Pixel : reçoit la tétée (sein gauche) de maman', await until(async () => (await items(dad)).some((i) => i.tags?.includes('feed') && i.sides?.[0] === 'left')));
+    check('Pixel : depuis les repas, l’onglet Dodo dit « dort · 15 min »', await until(async () => /dort · 1[56] min/.test(await dodoTab(dad).innerText())), await dodoTab(dad).innerText());
+    await openTab(dad, 'Dodo');
     check('Pixel : voit le dodo en cours (chrono)', await until(async () => (await dad.locator('.sleep-zone.is-asleep [role=timer]').count()) === 1));
     check('Pixel : point vert « partagé »', (await dad.locator('.head-dot:not(.is-warn)').count()) === 1);
 
     // Papa réveille bébé et note un pipi depuis le Pixel → maman le voit.
     await btn(dad, 'Se réveille').click();
+    await openTab(dad, 'Repas');
     await tag(dad, 'Pipi').click();
     await dad.getByRole('button', { name: /^Valider/ }).click();
     await dad.waitForTimeout(1500);
     await syncNow(mom);
     check('iPhone : reçoit le réveil noté sur le Pixel', await until(async () => {
       await syncNow(mom);
-      return /Éveil ·/.test(await mom.locator('.sleep-zone').innerText());
+      return /éveil\s+\d/i.test(await mom.locator('.sleep-zone').innerText());
     }, 15_000));
     check('iPhone : reçoit le pipi noté sur le Pixel', (await items(mom)).some((i) => i.tags?.includes('pee')));
 
@@ -83,7 +89,8 @@ async function syncNow(page) {
     await mom.waitForTimeout(1500);
     check('Pixel : reçoit le dodo lancé sur l’iPhone', await until(async () => {
       await syncNow(dad);
-      return (await dad.locator('.sleep-zone.is-asleep').count()) === 1;
+      // Papa est sur les repas : l'onglet Dodo le lui dit.
+      return /dort ·/.test(await dodoTab(dad).innerText());
     }, 15_000));
 
     // Un troisième téléphone colle le lien entier dans « J'ai reçu un code ».

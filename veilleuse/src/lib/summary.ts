@@ -40,6 +40,14 @@ export function sleepInDay(sleeps: Sleep[], dayStart: number, now = Date.now()):
     .reduce((total, s) => total + Math.max(0, Math.min(s.endAt ?? now, dayEnd, now) - Math.max(s.at, dayStart)), 0);
 }
 
+/** Les dodos d'une journée (une nuit à cheval sur minuit apparaît les deux jours), du plus récent au plus ancien. */
+export function sleepsOfDay(sleeps: Sleep[], dayStart: number): Sleep[] {
+  const dayEnd = addDays(dayStart, 1);
+  return sleeps
+    .filter((s) => s.deletedAt === null && s.at < dayEnd && (s.endAt ?? Infinity) > dayStart)
+    .sort((a, b) => b.at - a.at);
+}
+
 /** Fin du dernier dodo : bébé est éveillé depuis. null s'il dort, ou si aucun dodo n'est noté. */
 export function awakeSince(sleeps: Sleep[]): number | null {
   const live = sleeps.filter((s) => s.deletedAt === null);

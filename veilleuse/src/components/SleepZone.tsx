@@ -126,7 +126,10 @@ export function SleepZone() {
             <span class="emoji" aria-hidden="true">
               ☀️
             </span>
-            <strong>{awake !== null ? `Éveil · ${formatSpan(now - awake)}` : 'Éveil'}</strong>
+            <span class="sleep-state-text">
+              <small>Éveil</small>
+              {awake !== null && <strong>{formatSpan(now - awake)}</strong>}
+            </span>
           </span>
           <button type="button" class={`when sleep-when${startAt === null ? '' : ' is-set'}`} onClick={() => setSheet('start')}>
             <small>Début</small>

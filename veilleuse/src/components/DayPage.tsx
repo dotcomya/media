@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { ANDROID_MISSING_HASH, alarmUrl, openAlarm } from '../lib/alarm';
-import { formatClock, formatIn, formatSpan } from '../lib/format';
-import { dayStats, nextFeedByEntry } from '../lib/summary';
+import { formatClock, formatIn, formatShortSpan, formatSpan } from '../lib/format';
+import { dayStats, nextFeedByEntry, sleepInDay } from '../lib/summary';
 import { isAndroid, isIOS } from '../lib/platform';
-import { MINUTE, addDays } from '../lib/time';
-import { TAGS, feedBadge, isFeed, type Entry, type Sleep } from '../model';
-import { updateSettings, useAppState } from '../store';
+import { MINUTE } from '../lib/time';
+import { TAGS, feedBadge, isFeed, type Entry, type Sleep, type View } from '../model';
+import { currentSleep, updateSettings, useAppState } from '../store';
 import { useDay } from '../useDay';
 import { AlarmInfoSheet } from './AlarmInfoSheet';
 import { AlarmSheet, restartGuide } from './AlarmSheet';
@@ -15,8 +15,10 @@ import { DayStrip } from './DayStrip';
 import { EntrySheet } from './EntrySheet';
 import { Icon } from './Icon';
 import { LogoMark, Wordmark } from './Logo';
+import { SleepBilan, SleepDay, useSleepBilan } from './SleepDay';
 import { SleepZone } from './SleepZone';
 import { SleepSheet } from './SleepSheet';
+import { TabBar } from './TabBar';
 import { Emoji } from './Tag';
 import { TimerSheet } from './TimerSheet';
 import { ToastSlot } from './Toast';
@@ -46,24 +48,16 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
   const [conflict, setConflict] = useState<{ previous: number; at: number } | null>(null);
   const interval = profile.feedIntervalMin * MINUTE;
   const nextById = useMemo(() => nextFeedByEntry(day.entries, interval), [day.entries, interval]);
-  // Bilan du jour affiché : repas, couches et dodo (un dodo en cours compte jusqu'à maintenant).
-  // (L'heure exacte au calcul : un dodo noté à l'instant compte en entier.)
-  const stats = useMemo(() => dayStats(day.entries, day.day, sleeps, Date.now()), [day.entries, day.day, sleeps, day.now]);
+  // Bilan du jour affiché : repas et couches.
+  const stats = useMemo(() => dayStats(day.entries, day.day), [day.entries, day.day]);
+  // Onglet ouvert (gardé d'une ouverture à l'autre) : les repas, ou les dodos.
+  const view: View = settings.view;
+  const sleepBilan = useSleepBilan(sleeps, day.day, day.now);
   // La ligne la plus récente, tous jours confondus : c'est elle qui dit quand nourrir bébé maintenant.
   const latestId = useMemo(
     () => day.entries.reduce<Entry | null>((latest, e) => (!latest || e.at > latest.at ? e : latest), null)?.id,
     [day.entries],
   );
-  // Les dodos de ce jour-là (une nuit à cheval sur minuit apparaît les deux jours), mêlés aux
-  // saisies, du plus récent au plus ancien.
-  const rows = useMemo(() => {
-    const dayEnd = addDays(day.day, 1);
-    const daySleeps = sleeps.filter((s) => s.at < dayEnd && (s.endAt ?? Infinity) > day.day);
-    return [
-      ...day.list.map((item) => ({ sleep: false as const, item, at: item.at })),
-      ...daySleeps.map((item) => ({ sleep: true as const, item, at: Math.max(item.at, day.day) })),
-    ].sort((a, b) => b.at - a.at);
-  }, [day.list, sleeps, day.day]);
   // Heure du prochain repas maintenant ; l'alarme n'a de sens que si elle est à venir.
   const nextAt = latestId ? nextById.get(latestId) : undefined;
   const alarmAt = nextAt !== undefined && nextAt > day.now ? nextAt : undefined;
@@ -89,6 +83,18 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
     startAlarm(at);
   };
   const syncWarn = sync.status === 'offline' || sync.status === 'error';
+
+  // Sous chaque onglet, ce qui se passe de l'autre côté : une tétée en cours, bébé qui dort.
+  // (L'heure exacte à l'affichage, comme le chrono : un dodo lancé il y a 15 min affiche 15 min.)
+  const exactNow = Date.now();
+  const asleep = currentSleep(sleeps);
+  const todaySleep = sleepInDay(sleeps, day.strip.today, exactNow);
+  const repasNote = settings.activeFeed ? `tétée · ${formatSpan(exactNow - settings.activeFeed.startedAt)}` : null;
+  const dodoNote = asleep
+    ? `dort · ${formatSpan(exactNow - asleep.at)}`
+    : todaySleep
+      ? `${formatShortSpan(todaySleep)} au total`
+      : null;
 
   // Chrome est revenu ici faute de trouver l'appli Nous 3 Réveil : on rouvre son installation.
   // (À l'ouverture, ou sans rechargement quand seule la fin de l'adresse change.)
@@ -159,107 +165,86 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
 
       <div class="day-title">
         <h1>{day.title}</h1>
-        <DayBilan stats={stats} onOpen={onOpenWeek} />
+        {view === 'repas' ? <DayBilan stats={stats} onOpen={onOpenWeek} /> : <SleepBilan {...sleepBilan} onOpen={onOpenWeek} />}
       </div>
 
-      <DayStrip {...day.strip} />
+      <DayStrip {...day.strip} marked={day.marked[view]} />
 
-      <div class="log" {...day.swipe}>
-        <div class="log-row log-head" aria-hidden="true">
-          <span>Heure</span>
-          <span>Quoi</span>
-          <span>Prochain repas</span>
-        </div>
-        <div class="log-body">
-          {rows.length ? (
-            rows.map((row) => {
-              if (row.sleep) {
-                const sleep = row.item;
+      {view === 'dodo' ? (
+        <SleepDay day={day.day} sleeps={sleeps} now={exactNow} isToday={day.isToday} swipe={day.swipe} onEdit={setEditingSleep} />
+      ) : (
+        <div class="log" {...day.swipe}>
+          <div class="log-row log-head" aria-hidden="true">
+            <span>Heure</span>
+            <span>Quoi</span>
+            <span>Prochain repas</span>
+          </div>
+          <div class="log-body">
+            {day.list.length ? (
+              day.list.map((entry) => {
+                const next = nextById.get(entry.id);
+                const current = entry.id === latestId;
+                const late = next !== undefined && day.now >= next;
                 return (
-                  <button type="button" key={sleep.id} class="log-row log-sleep" onClick={() => setEditingSleep(sleep)}>
-                    <span class="log-time">
-                      {formatClock(sleep.at)}
-                      {sleep.at < day.day && <small>la veille</small>}
+                  <button
+                    type="button"
+                    key={entry.id}
+                    class={`log-row${current ? ' is-current' : ''}${current && late ? ' is-late' : ''}`}
+                    onClick={() => setEditing(entry)}
+                  >
+                    <span class="log-time">{formatClock(entry.at)}</span>
+                    <span class="slots">
+                      {TAGS.map((tag) => (
+                        <span key={tag} class="slot">
+                          {entry.tags.includes(tag) && <Emoji tag={tag} />}
+                          {tag === 'bottle' && entry.ml && <small class="slot-ml">{entry.ml}</small>}
+                          {tag === 'feed' && feedBadge(entry) && <small class="slot-ml">{feedBadge(entry)}</small>}
+                        </span>
+                      ))}
                     </span>
-                    <span class="sleep-what">
-                      <span class="emoji" role="img" aria-label="Dodo">
-                        😴
-                      </span>
-                      {sleep.endAt === null ? (
-                        <span>
-                          <strong>Dort…</strong>
-                          <small>depuis {formatSpan(day.now - sleep.at)}</small>
-                        </span>
+                    <span class="log-next">
+                      {next === undefined ? (
+                        <small>—</small>
                       ) : (
-                        <span>
-                          <strong>Dodo · {formatSpan(sleep.endAt - sleep.at)}</strong>
-                          <small>jusqu'à {formatClock(sleep.endAt)}</small>
-                        </span>
+                        <>
+                          <strong>{formatClock(next)}</strong>
+                          {current && (
+                            <small>{late ? `en retard de ${formatSpan(day.now - next)}` : formatIn(next - day.now)}</small>
+                          )}
+                        </>
                       )}
                     </span>
-                    {/* Pas d'heure de repas sur une ligne de dodo : elle se lit d'un coup d'œil. */}
-                    <span class="log-next" aria-hidden="true" />
                   </button>
                 );
-              }
-              const entry = row.item;
-              const next = nextById.get(entry.id);
-              const current = entry.id === latestId;
-              const late = next !== undefined && day.now >= next;
-              return (
-                <button
-                  type="button"
-                  key={entry.id}
-                  class={`log-row${current ? ' is-current' : ''}${current && late ? ' is-late' : ''}`}
-                  onClick={() => setEditing(entry)}
-                >
-                  <span class="log-time">{formatClock(entry.at)}</span>
-                  <span class="slots">
-                    {TAGS.map((tag) => (
-                      <span key={tag} class="slot">
-                        {entry.tags.includes(tag) && <Emoji tag={tag} />}
-                        {tag === 'bottle' && entry.ml && <small class="slot-ml">{entry.ml}</small>}
-                        {tag === 'feed' && feedBadge(entry) && <small class="slot-ml">{feedBadge(entry)}</small>}
-                      </span>
-                    ))}
-                  </span>
-                  <span class="log-next">
-                    {next === undefined ? (
-                      <small>—</small>
-                    ) : (
-                      <>
-                        <strong>{formatClock(next)}</strong>
-                        {current && (
-                          <small>{late ? `en retard de ${formatSpan(day.now - next)}` : formatIn(next - day.now)}</small>
-                        )}
-                      </>
-                    )}
-                  </span>
-                </button>
-              );
-            })
-          ) : (
-            <p class="empty">{day.isToday ? "Rien pour l'instant aujourd'hui." : "Rien d'enregistré ce jour-là."}</p>
-          )}
+              })
+            ) : (
+              <p class="empty">{day.isToday ? "Rien pour l'instant aujourd'hui." : "Rien d'enregistré ce jour-là."}</p>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <div class="bottom">
         <div class="toast-anchor">
           <ToastSlot />
         </div>
-        {day.isToday ? (
-          <>
-            <Composer onLogged={onLogged} />
-            {/* Le dodo, dans sa zone à part, sous les repas. */}
-            <SleepZone />
-          </>
-        ) : (
+        {!day.isToday ? (
           <button type="button" class="action action-wide" onClick={day.backToToday}>
             Revenir à aujourd'hui
             <Icon name="next" size={22} />
           </button>
+        ) : view === 'repas' ? (
+          <Composer onLogged={onLogged} />
+        ) : (
+          <SleepZone />
         )}
+        <TabBar
+          view={view}
+          onChange={(next) => next !== view && updateSettings({ view: next })}
+          repasNote={repasNote}
+          dodoNote={dodoNote}
+          asleep={asleep !== null}
+        />
       </div>
 
       {editing && <EntrySheet entry={editing} onClose={() => setEditing(null)} />}

@@ -112,7 +112,11 @@ export interface Settings {
   activeFeed: ActiveFeed | null;
   /** Rappels (notifications) activés sur ce téléphone. */
   pushOn: boolean;
+  /** Onglet ouvert : les repas et les couches, ou les dodos (gardé d'une ouverture à l'autre). */
+  view: View;
 }
+
+export type View = 'repas' | 'dodo';
 
 export const DEFAULT_SETTINGS: Settings = {
   babyName: '',
@@ -123,6 +127,7 @@ export const DEFAULT_SETTINGS: Settings = {
   timerUntil: null,
   activeFeed: null,
   pushOn: false,
+  view: 'repas',
 };
 
 /** Profil effectif : celui enregistré, sinon les anciens réglages de ce téléphone. */

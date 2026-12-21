@@ -9,7 +9,7 @@ const SWIPE_PX = 60;
 
 /** Tout ce dont la page du jour a besoin : jour affiché, navigation entre les jours, saisies. */
 export function useDay() {
-  const { entries } = useAppState();
+  const { entries, sleeps } = useAppState();
   const now = useNow(15_000);
   // Décalage en jours par rapport à aujourd'hui : reste juste si l'app reste ouverte après minuit.
   const [offset, setOffset] = useState(0);
@@ -17,16 +17,24 @@ export function useDay() {
   const today = startOfDay(now);
   const day = addDays(today, offset);
   const list = useMemo(() => entriesOfDay(entries, day), [entries, day]);
+  // Jours marqués d'un point dans le bandeau : ceux avec une saisie (Repas), ceux avec un dodo (Dodo).
   const { oldest, marked } = useMemo(() => {
-    const marked = new Set<number>();
+    const repas = new Set<number>();
+    const dodo = new Set<number>();
     let oldest = today;
     for (const entry of entries) {
       const d = startOfDay(entry.at);
-      marked.add(d);
+      repas.add(d);
       oldest = Math.min(oldest, d);
     }
-    return { oldest, marked };
-  }, [entries, today]);
+    for (const sleep of sleeps) {
+      // Une nuit à cheval sur minuit marque les deux jours.
+      const last = Math.min(today, startOfDay(Math.max(sleep.at, (sleep.endAt ?? now) - 1)));
+      for (let d = startOfDay(sleep.at); d <= last; d = addDays(d, 1)) dodo.add(d);
+      oldest = Math.min(oldest, startOfDay(sleep.at));
+    }
+    return { oldest, marked: { repas, dodo } };
+  }, [entries, sleeps, today]);
 
   const go = (delta: number) => setOffset((o) => Math.min(0, o + delta));
 
@@ -53,13 +61,13 @@ export function useDay() {
     isToday: offset === 0,
     backToToday: () => setOffset(0),
     list,
+    marked,
     swipe,
     title: formatDayTitle(day, now),
     strip: {
       today,
       selected: day,
       oldest,
-      marked,
       onSelect: (d: number) => setOffset(Math.min(0, Math.round((d - today) / DAY))),
     },
   };

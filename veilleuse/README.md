@@ -12,20 +12,28 @@ Le code vit dans le dossier `veilleuse/` (ancien nom de travail).
 
 **En ligne : https://dotcomya.github.io/media/** (GitHub Pages, branche `gh-pages`).
 
-![Une ligne par moment, et l'heure du prochain repas à droite](docs/journee.png)
+![Onglet Repas : une ligne par moment, et l'heure du prochain repas à droite](docs/journee.png)
+![Onglet Dodo : la journée en barre de 24 h, les dodos et l'éveil entre deux](docs/dodo.png)
 
 ## Ce que fait l'app
 
 - **En-tête** : le logo et « nous3 », la pastille ⏰ du prochain réveil, et
   Réglages en petite icône (point vert quand le partage fonctionne, jaune si le
   serveur est injoignable).
+- **Deux onglets, sous le pouce** : **🍼 Repas** (tétées, biberons, couches) et
+  **😴 Dodo** (les dodos et l'éveil), pour que chaque écran reste simple.
+  L'onglet ouvert est gardé d'une ouverture à l'autre. Sous chaque onglet, ce
+  qui se passe de l'autre côté : « tétée · 12 min » pendant un chrono de
+  tétée, « dort · 27 min » pendant un dodo (même depuis les repas, et même si
+  c'est l'autre parent qui l'a lancé), sinon « 9h10 au total ».
 - **Une page = un jour** : « Aujourd'hui » et son **bilan** d'un coup d'œil
-  (🤱 4 🍼 2 210 ml 💧 5 💩 2 😴 9h10 : le dodo du jour compte aussi, un dodo
-  en cours jusqu'à maintenant), puis le bandeau des jours pour passer aux jours
-  précédents (ou un balayage sur la liste). Toucher le bilan ouvre les
-  **7 derniers jours** : moyennes par jour (repas, lait, pipis, cacas), temps
-  moyen et plus longue pause entre deux repas, détail jour par jour avec une
-  fine barre par colonne, et « Envoyer au pédiatre » (texte prêt à envoyer).
+  (🤱 4 🍼 2 210 ml 💧 5 💩 2 côté Repas, 😴 9h10 · 5 dodos côté Dodo), puis
+  le bandeau des jours pour passer aux jours précédents (ou un balayage sur la
+  liste) ; un point marque les jours où quelque chose est noté (un repas côté
+  Repas, un dodo côté Dodo). Toucher le bilan ouvre les
+  **7 derniers jours** : moyennes par jour (repas, lait, pipis, cacas, dodo),
+  temps moyen et plus longue pause entre deux repas, détail jour par jour avec
+  une fine barre par colonne, et « Envoyer au pédiatre » (texte prêt à envoyer).
 - **La liste du jour**, en trois colonnes : **Heure**, **Quoi** (les emojis,
   chacun toujours à la même place), **Prochain repas**.
 - **Prochain repas** = dernière tétée ou dernier biberon jusqu'à cette ligne
@@ -58,24 +66,27 @@ Le code vit dans le dossier `veilleuse/` (ancien nom de travail).
   minuteur lancé plus tôt tourne encore (bébé a mangé avant l'heure), l'app le
   signale avant d'en lancer un autre et montre comment l'arrêter : l'iPhone ne
   permet pas à une app d'arrêter un minuteur. Voir ci-dessous.
-- **😴 Dodo, comme une tétée**, dans sa zone à part tout en bas, sous les repas
-  (panneau lavande) :
-  - éveillé : « ☀️ Éveil · 1 h 10 · [Début : Maintenant] · [S'endort] ». « Début »
-    se règle comme celui d'une tétée (−5, −15, −30 min, −1 h, ou l'heure) ;
-  - « S'endort » lance le chrono : « [Depuis 21:10] · 😴 1:12:34 · [Se réveille] ».
-    « Depuis » corrige le début pendant le dodo ; le chrono reste juste si l'app
-    est fermée ;
+- **😴 Onglet Dodo** :
+  - en haut, la **journée en barre de 24 h** (de 0 h à 24 h, les dodos en
+    lavande, un trait pour maintenant, le reste de la journée hachuré) : on voit
+    d'un coup d'œil quand bébé a dormi ;
+  - puis **les dodos**, du plus récent au plus ancien : « 13:05 → 14:20 ·
+    1 h 15 » (« → maintenant » pour le dodo en cours), avec entre deux dodos
+    une bande « ☀️ éveil 1 h 40 » ; une nuit à cheval sur minuit apparaît les
+    deux jours (« la veille 23:30 → 03:40 »). On touche un dodo pour le
+    corriger (deux lignes « S'endort » / « Se réveille », chacune
+    « −5 · heure · +5 », la durée dans le titre) ;
+  - en bas, **comme une tétée** (panneau lavande) : éveillé, « ☀️ Éveil 1 h 10 ·
+    [Début : Maintenant] · [S'endort] » ; « Début » se règle comme celui d'une
+    tétée (−5, −15, −30 min, −1 h, ou l'heure). « S'endort » lance le chrono :
+    « [Depuis 21:10] · 😴 1:12:34 · [Se réveille] » ; « Depuis » corrige le
+    début pendant le dodo, et le chrono reste juste si l'app est fermée ;
   - juste après « Se réveille », la même ligne devient « réveil il y a 5 · 10 ·
     15 · 30 min » pendant 8 s (retoucher le même décalage revient à l'heure de
     l'appui) ; « Se réveille » moins d'une minute après « S'endort » annule ce
     dodo (appui de trop) ;
   - **compléter plus tard** : « Début » → « Dodo déjà fini… » note un dodo passé
     (début et fin, chacun « −5 · heure · +5 »).
-
-  Chaque dodo devient une ligne lavande « Dodo · 1 h 20 jusqu'à 08:55 » ; une
-  nuit à cheval sur minuit apparaît les deux jours. On la touche pour corriger
-  (deux lignes « S'endort » / « Se réveille », la durée dans le titre). La vue
-  7 jours ajoute le dodo par jour et sa moyenne.
 - **Partage maman / papa** : un code commun, et les deux téléphones voient et
   complètent les mêmes lignes, **iPhone et Android mélangés**. Voir
   « Synchronisation » ci-dessous.
@@ -503,12 +514,14 @@ NODE_PATH=$(npm root -g) node e2e/upgrade.cjs <version en ligne> dist   # mise �
 
 `app.cjs` : guide d'installation de Nous 3 Réveil sur Android (téléchargement
 servi par le site, essai, minuteur lancé après chaque repas, retour au guide
-si l'appli manque), dodo en un appui (endormissement, réveil, nuit à cheval sur minuit,
-correction), réveil automatique sur iPhone et explication sur Android,
+si l'appli manque), onglets Repas | Dodo (onglet gardé, « dort · 15 min » depuis
+les repas), dodo en un appui (endormissement, réveil, barre de 24 h, éveil entre
+deux dodos, correction, dodo passé), réveil automatique sur iPhone et explication sur Android,
 installation en un appui sur Android, lien d'invitation, guide Raccourcis,
 chrono, vue 7 jours avec le dodo, courbe de poids, aucune page qui défile en
 390 × 844, 412 × 915 et 360 × 740. `sync.cjs` : invitation par lien et QR code,
-rejoindre depuis le Pixel, saisies et dodos dans les deux sens, lien collé.
+rejoindre depuis le Pixel, saisies et dodos dans les deux sens (l'onglet Dodo
+du Pixel affiche le dodo lancé sur l'iPhone), lien collé.
 `push.cjs` : activer les rappels (Pixel, iPhone installé), refus expliqué dans
 Safari, essai, notification remise par Chrome et affichée par l'app,
 désactivation.

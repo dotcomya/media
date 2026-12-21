@@ -1,15 +1,20 @@
 // Un téléphone à la fois : dodo en un appui, réveil selon le téléphone (iPhone / Android),
 // installation sur Android, lien d'invitation, et mise en page sans défilement.
 // Usage : npm run build && npx vite preview --port 4173 &  puis  NODE_PATH=$(npm root -g) node e2e/app.cjs
-const { chromium, report, phone, btn, tag, links, noPageScroll, items, patchItem, setSettings, offerInstall } = require('./lib.cjs');
+const { chromium, report, phone, btn, tag, links, noPageScroll, items, patchItem, setSettings, openTab, offerInstall } = require('./lib.cjs');
 
 const URL = process.env.APP_URL || 'http://localhost:4173/';
 const MIN = 60_000;
 const { check, print } = report();
 
+const dodoTab = (page) => page.getByRole('tab', { name: /^Dodo/ });
+
 async function sleepFlow(page, name) {
+  // Onglet Repas : les repas et les couches seulement, rien du dodo.
+  check(`${name} : onglet Repas ouvert, sans zone dodo`, (await page.getByRole('tab', { name: /^Repas/ }).getAttribute('aria-selected')) === 'true' && (await page.locator('.sleep-zone').count()) === 0 && (await page.locator('.composer').isVisible()));
+  await openTab(page, 'Dodo');
   const zone = page.locator('.sleep-zone');
-  check(`${name} : zone dodo sous les repas, « Début : Maintenant » et « S’endort »`, (await zone.innerText()).includes('Maintenant') && (await btn(page, 'S’endort').isVisible()) && (await page.evaluate(() => document.querySelector('.sleep-zone').getBoundingClientRect().top - document.querySelector('.composer').getBoundingClientRect().bottom)) >= 10);
+  check(`${name} : onglet Dodo → barre de 24 h, liste vide, « Début : Maintenant » et « S’endort »`, (await page.locator('.sleep-track').isVisible()) && /Aucun dodo/.test(await page.locator('.sleep-log').innerText()) && (await zone.innerText()).includes('Maintenant') && (await btn(page, 'S’endort').isVisible()) && (await page.locator('.composer').count()) === 0);
   // Début réglé comme une tétée : −15 min.
   await zone.locator('.sleep-when').click();
   await page.getByRole('dialog', { name: 'Début du dodo' }).getByRole('button', { name: '−15 min' }).click();
@@ -23,30 +28,35 @@ async function sleepFlow(page, name) {
   const t1 = await zone.locator('[role=timer]').innerText();
   await page.waitForTimeout(1300);
   check(`${name} : le chrono avance`, (await zone.locator('[role=timer]').innerText()) !== t1);
-  check(`${name} : ligne « Dort… » dans la liste`, (await page.locator('.log-sleep').first().innerText()).includes('Dort'));
+  check(`${name} : dodo en cours en tête de liste et dans la barre`, /→\s*maintenant\s*15 min/.test(await page.locator('.sleep-row.is-live').innerText()) && (await page.locator('.sleep-block.is-live').count()) === 1);
+  // Depuis les repas, l'onglet Dodo dit que bébé dort.
+  await openTab(page, 'Repas');
+  check(`${name} : depuis Repas, l’onglet Dodo affiche « dort · 15 min »`, /dort · 15 min/.test(await dodoTab(page).innerText()) && (await page.locator('.sleep-row').count()) === 0, await dodoTab(page).innerText());
+  await openTab(page, 'Dodo');
   // Pendant le dodo, « Depuis » corrige le début.
   await zone.locator('.sleep-when').click();
   await page.getByRole('dialog', { name: 'Début du dodo' }).getByRole('button', { name: '−15 min' }).click();
   await btn(page, 'OK').click();
   sleep = (await items(page)).find((i) => i.kind === 'sleep');
   check(`${name} : « Depuis » recule le début (30 min)`, Math.abs(Date.now() - 30 * MIN - sleep.at) < 15_000);
-  // 50 minutes de dodo (app rouverte).
+  // 50 minutes de dodo (app rouverte) : on retrouve l'onglet Dodo.
   await patchItem(page, (i) => i.kind === 'sleep', { at: Date.now() - 50 * 60_000 });
-  check(`${name} : après réouverture, le chrono reprend (50 min)`, /50:0\d/.test(await zone.locator('[role=timer]').innerText()));
+  check(`${name} : après réouverture, onglet Dodo gardé et chrono repris (50 min)`, (await dodoTab(page).getAttribute('aria-selected')) === 'true' && /50:0\d/.test(await zone.locator('[role=timer]').innerText()));
   await page.screenshot({ path: `e2e/shots/${name}-dodo-chrono.png` });
   await page.waitForTimeout(5200); // laisse partir le message précédent
   await btn(page, 'Se réveille').click();
   const toast = await page.locator('.toast').innerText();
   check(`${name} : « Se réveille » arrête le dodo`, /Réveil à .* 50 min de dodo/.test(toast), toast.replace(/\s+/g, ' '));
-  check(`${name} : « réveil il y a … » sur une ligne`, /réveil il y a/.test(await zone.innerText()) && (await zone.boundingBox()).height < 64 && (await noPageScroll(page)));
+  check(`${name} : « réveil il y a … » sur une ligne`, /réveil il y a/.test(await zone.innerText()) && (await zone.boundingBox()).height < 68 && (await noPageScroll(page)));
   await btn(page, '5 min').click();
-  const row = (await page.locator('.log-sleep').first().innerText()).replace(/\s+/g, ' ');
-  check(`${name} : réveil reculé de 5 min → « Dodo · 45 min jusqu'à HH:MM »`, /Dodo · 45 min\s*jusqu'à \d\d:\d\d/.test(row), row);
-  check(`${name} : dodo du jour dans le bilan du haut`, (await page.locator('.bilan-sleep').getAttribute('class')).includes('is-zero') === false && /😴\s*\d+(h\d\d|h|min)/.test(await page.locator('.bilan').innerText()), await page.locator('.bilan').innerText());
+  const row = (await page.locator('.sleep-row').first().innerText()).replace(/\s+/g, ' ');
+  check(`${name} : réveil reculé de 5 min → « HH:MM → HH:MM 45 min »`, /^\d\d:\d\d → \d\d:\d\d 45 min$/.test(row.trim()), row);
+  const bilan = (await page.locator('.bilan-dodo').innerText()).replace(/\s+/g, ' ');
+  check(`${name} : dodo du jour en tête de l’onglet (« 😴 45min 1 dodo »)`, /😴 ?45min 1 dodo/.test(bilan), bilan);
   await page.waitForTimeout(8500);
-  check(`${name} : puis « Éveil · 5 min »`, /Éveil · 5 min/.test(await zone.innerText()), await zone.innerText());
+  check(`${name} : puis « Éveil 5 min »`, /éveil\s+5 min/i.test(await zone.innerText()), await zone.innerText());
   // Fiche : deux lignes « S'endort » / « Se réveille », chacune −5 / heure / +5.
-  await page.locator('.log-sleep').first().click();
+  await page.locator('.sleep-row').first().click();
   check(`${name} : la fiche s'ouvre sur « Dodo · 45 min »`, await page.getByRole('dialog', { name: 'Dodo · 45 min' }).isVisible());
   const sheet = page.getByRole('dialog', { name: /^Dodo · / });
   for (let i = 0; i < 3; i++) await sheet.getByRole('button', { name: 'S’endort : 5 minutes plus tôt' }).click();
@@ -62,15 +72,25 @@ async function sleepFlow(page, name) {
   await btn(page, 'Dodo déjà fini…').click();
   const past = page.getByRole('dialog', { name: /^Dodo · / });
   check(`${name} : « Dodo déjà fini… » propose 1 h finie maintenant`, await page.getByRole('dialog', { name: 'Dodo · 1 h' }).isVisible());
-  await past.getByRole('button', { name: 'S’endort : 5 minutes plus tôt' }).click();
+  // Fini il y a 1 h 30 : environ 25 min d'éveil avant le dodo de 55 min.
+  for (let i = 0; i < 18; i++) await past.getByRole('button', { name: 'S’endort : 5 minutes plus tôt' }).click();
+  for (let i = 0; i < 18; i++) await past.getByRole('button', { name: 'Se réveille : 5 minutes plus tôt' }).click();
   await page.waitForTimeout(5200);
   await btn(page, 'Enregistrer').click();
-  check(`${name} : dodo passé ajouté (1 h 05)`, /Dodo ajouté : 1 h 05/.test(await page.locator('.toast').innerText()) && (await items(page)).filter((i) => i.kind === 'sleep').length === 2);
+  check(`${name} : dodo passé ajouté (1 h)`, /Dodo ajouté : 1 h\b/.test(await page.locator('.toast').innerText()) && (await items(page)).filter((i) => i.kind === 'sleep').length === 2, await page.locator('.toast').innerText());
+  const gap = await page.locator('.wake-gap').allInnerTexts();
+  check(`${name} : deux dodos, l’éveil entre les deux (« éveil 25 min »)`, (await page.locator('.sleep-row').count()) === 2 && (await page.locator('.sleep-block').count()) === 2 && gap.length === 1 && /éveil 2[45] min/.test(gap[0]), gap.join(' | '));
+  check(`${name} : bilan « 1h55 · 2 dodos »`, /1h55 2 dodos/.test((await page.locator('.bilan-dodo').innerText()).replace(/\s+/g, ' ')));
+  check(`${name} : page sans défilement (onglet Dodo)`, await noPageScroll(page));
+  await page.screenshot({ path: `e2e/shots/${name}-onglet-dodo.png` });
   // Deux appuis coup sur coup : pas de dodo de 0 min.
   await page.waitForTimeout(5200);
   await btn(page, 'S’endort').click();
   await btn(page, 'Se réveille').click();
   check(`${name} : « Se réveille » aussitôt → dodo annulé, pas de ligne à 0 min`, (await items(page)).filter((i) => i.kind === 'sleep').length === 2 && /Dodo annulé/.test(await page.locator('.toast').innerText()));
+  // Retour aux repas : la liste ne montre que les saisies.
+  await openTab(page, 'Repas');
+  check(`${name} : onglet Repas sans dodo, bilan sans 😴`, (await page.locator('.sleep-row, .sleep-zone, .sleep-track').count()) === 0 && !(await page.locator('.bilan').innerText()).includes('😴'));
 }
 
 (async () => {
@@ -140,7 +160,7 @@ async function sleepFlow(page, name) {
     check(`${kind} : appli absente → guide rouvert à la 1re étape`, (await reopened.innerText()).includes('Étape 1 sur 3') && !(await page.evaluate(() => location.hash)));
     await btn(page, 'Plus tard').click();
     await page.goto(`${URL}#reveil-android`);
-    await page.locator('.composer').waitFor();
+    await page.locator('.tabs').waitFor();
     check(`${kind} : idem si Chrome recharge la page`, (await page.getByRole('dialog', { name: 'Créer le réveil' }).innerText()).includes('Étape 1 sur 3'));
     await btn(page, 'Plus tard').click();
     check(`${kind} : ⏰ rouvre le guide tant que l’appli manque`, (await page.locator('button.head-alarm').count()) === 1);
@@ -159,11 +179,14 @@ async function sleepFlow(page, name) {
   {
     const { ctx, page } = await phone(browser, 'iphone', URL, errors);
     // Un dodo hier après-midi, pour la vue 7 jours (noté après coup).
+    await openTab(page, 'Dodo');
     await page.locator('.sleep-zone .sleep-when').click();
     await btn(page, 'Dodo déjà fini…').click();
     await btn(page, 'Enregistrer').click();
     const yesterday = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - 1); d.setHours(14, 0, 0, 0); return d.getTime(); });
     await patchItem(page, (i) => i.kind === 'sleep', { at: yesterday, endAt: yesterday + 90 * 60_000 });
+    check('Bandeau Dodo : point sur hier, pas sur aujourd’hui', (await page.getByRole('button', { name: /^Hier/ }).locator('.dot.is-empty').count()) === 0 && (await page.getByRole('button', { name: /^Auj/ }).locator('.dot.is-empty').count()) === 1);
+    await openTab(page, 'Repas');
     await tag(page, 'Tétée').click();
     await page.getByRole('button', { name: /^Valider/ }).click();
     check('iPhone : premier réveil → guide du raccourci', await page.getByRole('dialog', { name: 'Créer le réveil' }).isVisible());
