@@ -42,6 +42,7 @@ async function sleepFlow(page, name) {
   await btn(page, '5 min').click();
   const row = (await page.locator('.log-sleep').first().innerText()).replace(/\s+/g, ' ');
   check(`${name} : réveil reculé de 5 min → « Dodo · 45 min jusqu'à HH:MM »`, /Dodo · 45 min\s*jusqu'à \d\d:\d\d/.test(row), row);
+  check(`${name} : dodo du jour dans le bilan du haut`, (await page.locator('.bilan-sleep').getAttribute('class')).includes('is-zero') === false && /😴\s*\d+(h\d\d|h|min)/.test(await page.locator('.bilan').innerText()), await page.locator('.bilan').innerText());
   await page.waitForTimeout(8500);
   check(`${name} : puis « Éveil · 5 min »`, /Éveil · 5 min/.test(await zone.innerText()), await zone.innerText());
   // Fiche : deux lignes « S'endort » / « Se réveille », chacune −5 / heure / +5.

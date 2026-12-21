@@ -304,6 +304,10 @@ a.action {
   font-weight: 650;
 }
 
+.bilan-sleep {
+  color: var(--sleep);
+}
+
 .bilan-item.is-zero {
   opacity: 0.45;
 }
@@ -1022,6 +1026,32 @@ a.action {
 .row-btn:disabled {
   background: var(--line);
   color: var(--muted);
+}
+
+.row-end .family-code {
+  padding: 0;
+  border: 0;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.check-result {
+  white-space: normal;
+}
+
+.check-result.is-ok {
+  color: var(--brand-sage);
+  font-weight: 750;
+}
+
+.check-result.is-differs,
+.check-result.is-pending,
+.check-result.is-error,
+.check-result.is-offline {
+  color: var(--pee);
+  font-weight: 750;
 }
 
 .row-sub .family-code {

@@ -14,12 +14,13 @@ const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'apikey, content-type, prefer, x-family, authorization',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Expose-Headers': 'Content-Range',
 };
 
 http
   .createServer((req, res) => {
-    const send = (status, body) => {
-      res.writeHead(status, { ...cors, 'Content-Type': 'application/json' });
+    const send = (status, body, extra = {}) => {
+      res.writeHead(status, { ...cors, 'Content-Type': 'application/json', ...extra });
       res.end(body === undefined ? '' : JSON.stringify(body));
     };
     if (req.method === 'OPTIONS') return send(204);
@@ -44,11 +45,13 @@ http
     if (req.method === 'GET') {
       const since = (url.searchParams.get('synced_at') || '').replace(/^gt\./, '');
       const limit = Number(url.searchParams.get('limit') || 1000);
-      const list = [...rows.values()]
-        .filter((r) => r.family === family && (!since || r.synced_at > since))
-        .sort((a, b) => (a.synced_at < b.synced_at ? -1 : 1))
-        .slice(0, limit);
-      return send(200, list);
+      const liveOnly = url.searchParams.get('deleted_at') === 'is.null';
+      const all = [...rows.values()]
+        .filter((r) => r.family === family && (!since || r.synced_at > since) && (!liveOnly || r.deleted_at == null))
+        .sort((a, b) => (a.synced_at < b.synced_at ? -1 : 1));
+      // Comme PostgREST avec « Prefer: count=exact » : le total dans Content-Range.
+      const count = (req.headers.prefer || '').includes('count=exact') ? { 'Content-Range': `0-${Math.max(0, Math.min(limit, all.length) - 1)}/${all.length}` } : {};
+      return send(200, all.slice(0, limit), count);
     }
     if (req.method === 'POST') {
       let body = '';

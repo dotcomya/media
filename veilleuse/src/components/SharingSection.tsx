@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { formatClock } from '../lib/format';
 import { clearInvite, inviteFrom, inviteUrl } from '../lib/invite';
 import { shareText } from '../lib/share';
-import { joinFamily, leaveFamily, syncNow } from '../sync/engine';
+import { checkSharing, joinFamily, leaveFamily, type SharingCheck } from '../sync/engine';
 import { newFamilyCode, normalizeFamilyCode } from '../sync/merge';
 import { syncAvailable } from '../sync/remote';
 import { showToast, useAppState } from '../store';
@@ -21,6 +21,7 @@ export function SharingSection() {
   const [joining, setJoining] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const [code, setCode] = useState('');
+  const [check, setCheck] = useState<SharingCheck | 'running' | null>(null);
   // Le code tapé, ou le lien d'invitation collé tel quel.
   const valid = normalizeFamilyCode(code) ?? inviteFrom(code.slice(code.indexOf('#')));
   if (!syncAvailable) return null;
@@ -56,14 +57,17 @@ export function SharingSection() {
               <InviteQr url={inviteUrl(sync.family)} />
             </div>
           )}
+          <Row label="Code du carnet" sub="le même chez l'autre">
+            <span class="family-code">{sync.family}</span>
+          </Row>
           <Row
-            label="Synchroniser maintenant"
-            sub={
-              <>
-                code <span class="family-code">{sync.family}</span>
-              </>
-            }
-            onClick={() => void syncNow()}
+            label="Vérifier le partage"
+            sub={<span class={`check-result is-${check === 'running' ? 'running' : (check?.result ?? 'none')}`}>{describeCheck(check)}</span>}
+            ariaLabel="Vérifier le partage"
+            onClick={async () => {
+              setCheck('running');
+              setCheck(await checkSharing());
+            }}
           />
           <Row label="Arrêter le partage ici" danger onClick={() => void leaveFamily()} />
         </>
@@ -95,4 +99,24 @@ export function SharingSection() {
       )}
     </Group>
   );
+}
+
+/** Le résultat de « Vérifier le partage », en clair. */
+function describeCheck(check: SharingCheck | 'running' | null): string {
+  if (check === null) return 'synchronise et compare avec le serveur';
+  if (check === 'running') return 'vérification…';
+  switch (check.result) {
+    case 'ok':
+      return `✓ à jour : ${check.lines} lignes, comme sur le serveur`;
+    case 'pending':
+      return `${check.pending} ligne${check.pending > 1 ? 's' : ''} pas encore envoyée${check.pending > 1 ? 's' : ''} : réessayez dans un instant`;
+    case 'differs':
+      return `⚠ ${check.here} lignes ici, ${check.server} sur le serveur : réessayez`;
+    case 'offline':
+      return '⚠ pas de réseau sur ce téléphone';
+    case 'error':
+      return '⚠ serveur injoignable : réessayez plus tard';
+    default:
+      return 'ce téléphone ne partage pas de carnet';
+  }
 }

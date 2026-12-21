@@ -27,6 +27,17 @@ export async function pushItems(family: string, items: Item[]): Promise<void> {
   if (!response.ok) throw new Error(`Envoi refusé par le serveur (${response.status})`);
 }
 
+/** Nombre de lignes (non supprimées) du carnet sur le serveur : pour « Vérifier le partage ». */
+export async function countItems(family: string): Promise<number> {
+  const params = new URLSearchParams({ select: 'id', family: `eq.${family}`, deleted_at: 'is.null', limit: '1' });
+  const response = await fetch(`${BASE}/rest/v1/${TABLE}?${params}`, { headers: { ...headers(family), Prefer: 'count=exact' } });
+  if (!response.ok) throw new Error(`Comptage refusé par le serveur (${response.status})`);
+  // « 0-0/132 » : le total après la barre.
+  const total = Number(response.headers.get('Content-Range')?.split('/')[1]);
+  if (!Number.isFinite(total)) throw new Error('Comptage illisible');
+  return total;
+}
+
 /** Lignes modifiées sur le serveur après `since` (repère serveur), dans l'ordre. */
 export async function pullItems(
   family: string,

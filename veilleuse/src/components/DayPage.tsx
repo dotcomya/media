@@ -46,7 +46,9 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
   const [conflict, setConflict] = useState<{ previous: number; at: number } | null>(null);
   const interval = profile.feedIntervalMin * MINUTE;
   const nextById = useMemo(() => nextFeedByEntry(day.entries, interval), [day.entries, interval]);
-  const stats = useMemo(() => dayStats(day.entries, day.day), [day.entries, day.day]);
+  // Bilan du jour affiché : repas, couches et dodo (un dodo en cours compte jusqu'à maintenant).
+  // (L'heure exacte au calcul : un dodo noté à l'instant compte en entier.)
+  const stats = useMemo(() => dayStats(day.entries, day.day, sleeps, Date.now()), [day.entries, day.day, sleeps, day.now]);
   // La ligne la plus récente, tous jours confondus : c'est elle qui dit quand nourrir bébé maintenant.
   const latestId = useMemo(
     () => day.entries.reduce<Entry | null>((latest, e) => (!latest || e.at > latest.at ? e : latest), null)?.id,

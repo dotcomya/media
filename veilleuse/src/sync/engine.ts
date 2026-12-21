@@ -5,7 +5,7 @@
 import * as db from '../db';
 import type { Item } from '../model';
 import { newerRemote } from './merge';
-import { pullItems, pushItems, syncAvailable } from './remote';
+import { countItems, pullItems, pushItems, syncAvailable } from './remote';
 
 export type SyncStatus = 'off' | 'syncing' | 'ok' | 'offline' | 'error';
 
@@ -108,6 +108,32 @@ async function run(): Promise<void> {
   } catch (error) {
     console.error(error);
     report(navigator.onLine ? 'error' : 'offline');
+  }
+}
+
+export type SharingCheck =
+  | { result: 'ok'; lines: number }
+  | { result: 'pending'; pending: number }
+  | { result: 'differs'; here: number; server: number }
+  | { result: 'offline' | 'error' | 'off' };
+
+/**
+ * « Vérifier le partage » : synchronise, puis compare ce téléphone au serveur. Mêmes lignes ici
+ * et là-bas = ce téléphone est à jour avec le carnet (l'autre aussi, s'il affiche le même code).
+ */
+export async function checkSharing(): Promise<SharingCheck> {
+  if (!isSharing()) return { result: 'off' };
+  if (!navigator.onLine) return { result: 'offline' };
+  await syncNow();
+  try {
+    const pending = Object.keys(await db.getOutbox()).length;
+    if (pending) return { result: 'pending', pending };
+    const [server, items] = await Promise.all([countItems(state.family!), db.allItems()]);
+    const here = items.filter((item) => item.deletedAt === null).length;
+    return here === server ? { result: 'ok', lines: here } : { result: 'differs', here, server };
+  } catch (error) {
+    console.error(error);
+    return { result: navigator.onLine ? 'error' : 'offline' };
   }
 }
 

@@ -20,7 +20,8 @@ Le code vit dans le dossier `veilleuse/` (ancien nom de travail).
   Réglages en petite icône (point vert quand le partage fonctionne, jaune si le
   serveur est injoignable).
 - **Une page = un jour** : « Aujourd'hui » et son **bilan** d'un coup d'œil
-  (🤱 4 🍼 2 210 ml 💧 5 💩 2), puis le bandeau des jours pour passer aux jours
+  (🤱 4 🍼 2 210 ml 💧 5 💩 2 😴 9h10 : le dodo du jour compte aussi, un dodo
+  en cours jusqu'à maintenant), puis le bandeau des jours pour passer aux jours
   précédents (ou un balayage sur la liste). Toucher le bilan ouvre les
   **7 derniers jours** : moyennes par jour (repas, lait, pipis, cacas), temps
   moyen et plus longue pause entre deux repas, détail jour par jour avec une
@@ -220,6 +221,13 @@ récente gagne, suppressions comprises.
   **Installer** en un appui. Le code (ou le lien entier) peut aussi être collé
   dans « J'ai reçu un code ». Les saisies déjà présentes des deux côtés sont
   fusionnées. Nouveau téléphone : il suffit de lui renvoyer le lien.
+- **Vérifier le partage** (Réglages → À deux) : synchronise, puis compare ce
+  téléphone au serveur (« ✓ à jour : 132 lignes, comme sur le serveur », lignes
+  pas encore envoyées, pas de réseau, serveur injoignable). Le **code du
+  carnet** s'affiche juste au-dessus : il doit être le même sur les deux
+  téléphones. Codes différents = deux carnets : renvoyer le lien d'invitation
+  et toucher « Rejoindre » sur l'autre téléphone. (Sur iPhone, l'app de l'écran
+  d'accueil et Safari ont chacun leur mémoire : rejoindre depuis l'app.)
 - **Serveur** : une table [Supabase](https://supabase.com) (offre gratuite),
   lue et écrite par son API REST, sans bibliothèque ajoutée. Le code famille,
   envoyé dans un en-tête, limite chaque téléphone aux lignes de sa famille

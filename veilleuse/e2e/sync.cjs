@@ -8,12 +8,15 @@ const { chromium, report, phone, btn, tag, items, offerInstall, until } = requir
 const URL = process.env.SYNC_URL || 'http://localhost:4174/';
 const { check, print } = report();
 
-/** Ouvre Réglages, synchronise, referme. */
+/** Ouvre Réglages, « Vérifier le partage » (synchronise et compare au serveur), referme. Renvoie le verdict. */
 async function syncNow(page) {
   await btn(page, 'Réglages').click();
-  await btn(page, /^Synchroniser maintenant/).click();
-  await page.waitForTimeout(500);
+  await btn(page, 'Vérifier le partage').click();
+  const result = page.locator('.check-result');
+  await page.waitForFunction(() => !/vérification…/.test(document.querySelector('.check-result')?.textContent || ''));
+  const text = await result.innerText();
   await btn(page, 'Fermer').click();
+  return text;
 }
 
 (async () => {
@@ -90,6 +93,15 @@ async function syncNow(page) {
     await third.locator('#family-code').fill(link);
     await btn(third, 'Rejoindre').click();
     await btn(third, 'Fermer').click();
+    // « Vérifier le partage » : même code et mêmes lignes sur l'iPhone et le Pixel.
+    await mom.waitForTimeout(1500);
+    const momCheck = await syncNow(mom);
+    const dadCheck = await syncNow(dad);
+    const lines = (t) => (t.match(/à jour : (\d+) lignes/) || [])[1];
+    check('« Vérifier le partage » : à jour, mêmes lignes sur les deux téléphones', lines(momCheck) && lines(momCheck) === lines(dadCheck), `${momCheck} / ${dadCheck}`);
+    await btn(dad, 'Réglages').click();
+    check('Le même code s’affiche sur le Pixel', (await dad.locator('.family-code').innerText()).trim() === code);
+    await btn(dad, 'Fermer').click();
     check('Lien collé dans « J’ai reçu un code » : rejoint aussi', await until(async () => (await items(third)).some((i) => i.tags?.includes('pee'))));
     await dad.screenshot({ path: 'e2e/shots/pixel-partage.png' });
   } catch (e) {
