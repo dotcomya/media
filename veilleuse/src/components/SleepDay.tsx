@@ -90,16 +90,28 @@ export function SleepDay({ day, sleeps, now, isToday, swipe, onEdit }: Props) {
               const earlier = list[i + 1];
               // Éveil entre ce dodo et le précédent (rien s'ils se chevauchent).
               const awake = earlier?.endAt != null && sleep.at > earlier.endAt ? sleep.at - earlier.endAt : 0;
+              // Un dodo à cheval sur minuit garde sa durée entière (23:23 → 05:25 = 6 h 02), mais le total
+              // du jour ne compte que la part entre minuit et minuit : on la montre, pour que le total se lise.
+              const before = sleep.at < day;
+              const after = (sleep.endAt ?? now) > dayEnd;
+              const counted = formatSpan(sleepInDay([sleep], day, now));
+              const note =
+                before || after
+                  ? `compté ce jour : ${counted}${before && after ? '' : before ? ', après minuit' : ', avant minuit'}`
+                  : null;
               return [
                 <button
                   type="button"
                   key={sleep.id}
-                  class={`log-row sleep-row${live ? ' is-live' : ''}`}
-                  aria-label={
+                  class={`log-row sleep-row${live ? ' is-live' : ''}${note ? ' has-note' : ''}`}
+                  aria-label={[
                     live
                       ? `Dort depuis ${formatClock(sleep.at)}, ${formatSpan(now - sleep.at)}`
-                      : `Dodo de ${formatClock(sleep.at)} à ${formatClock(sleep.endAt as number)}, ${formatSpan((sleep.endAt as number) - sleep.at)}`
-                  }
+                      : `Dodo de ${formatClock(sleep.at)} à ${formatClock(sleep.endAt as number)}, ${formatSpan((sleep.endAt as number) - sleep.at)}`,
+                    note,
+                  ]
+                    .filter(Boolean)
+                    .join(' ; ')}
                   onClick={() => onEdit(sleep)}
                 >
                   <span class="sleep-range">
@@ -118,6 +130,7 @@ export function SleepDay({ day, sleeps, now, isToday, swipe, onEdit }: Props) {
                     )}
                   </span>
                   <span class="sleep-dur">{formatSpan((sleep.endAt ?? now) - sleep.at)}</span>
+                  {note && <small class="sleep-note">{note}</small>}
                 </button>,
                 awake > 0 && (
                   <div key={`${sleep.id}-awake`} class="wake-gap">

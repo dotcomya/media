@@ -73,7 +73,11 @@ Le code vit dans le dossier `veilleuse/` (ancien nom de travail).
   - puis **les dodos**, du plus récent au plus ancien : « 13:05 → 14:20 ·
     1 h 15 » (« → maintenant » pour le dodo en cours), avec entre deux dodos
     une bande « ☀️ éveil 1 h 40 » ; une nuit à cheval sur minuit apparaît les
-    deux jours (« la veille 23:30 → 03:40 »). On touche un dodo pour le
+    deux jours avec sa durée entière (« la veille 23:23 → 05:25 · 6 h 02 »), et
+    en dessous la part comptée dans le total du jour, **de minuit à minuit**
+    (« compté ce jour : 5 h 25, après minuit » ; la veille : « 37 min, avant
+    minuit »). Le total en haut, l'onglet et la vue 7 jours comptent de la
+    même façon. On touche un dodo pour le
     corriger (deux lignes « S'endort » / « Se réveille », chacune
     « −5 · heure · +5 », la durée dans le titre) ;
   - en bas, **comme une tétée** (panneau lavande) : éveillé, « ☀️ Éveil 1 h 10 ·
@@ -516,7 +520,7 @@ NODE_PATH=$(npm root -g) node e2e/upgrade.cjs <version en ligne> dist   # mise �
 servi par le site, essai, minuteur lancé après chaque repas, retour au guide
 si l'appli manque), onglets Repas | Dodo (onglet gardé, « dort · 15 min » depuis
 les repas), dodo en un appui (endormissement, réveil, barre de 24 h, éveil entre
-deux dodos, correction, dodo passé), réveil automatique sur iPhone et explication sur Android,
+deux dodos, correction, dodo passé, nuit 23:23 → 05:25 comptée de minuit à minuit), réveil automatique sur iPhone et explication sur Android,
 installation en un appui sur Android, lien d'invitation, guide Raccourcis,
 chrono, vue 7 jours avec le dodo, courbe de poids, aucune page qui défile en
 390 × 844, 412 × 915 et 360 × 740. `sync.cjs` : invitation par lien et QR code,

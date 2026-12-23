@@ -1,7 +1,7 @@
 // Un téléphone à la fois : dodo en un appui, réveil selon le téléphone (iPhone / Android),
 // installation sur Android, lien d'invitation, et mise en page sans défilement.
 // Usage : npm run build && npx vite preview --port 4173 &  puis  NODE_PATH=$(npm root -g) node e2e/app.cjs
-const { chromium, report, phone, btn, tag, links, noPageScroll, items, patchItem, setSettings, openTab, offerInstall } = require('./lib.cjs');
+const { chromium, report, phone, btn, tag, links, noPageScroll, items, patchItem, setSettings, seed, openTab, offerInstall } = require('./lib.cjs');
 
 const URL = process.env.APP_URL || 'http://localhost:4173/';
 const MIN = 60_000;
@@ -213,6 +213,31 @@ async function sleepFlow(page, name) {
     await page.locator('#weight-kg').fill('4,4');
     await btn(page, 'Enregistrer').click();
     check('Courbe de poids : pesée placée sur les courbes OMS', (await page.locator('.baby-dot').count()) === 1 && (await page.locator('.who-line').count()) === 5);
+    await ctx.close();
+  }
+
+  // --- Nuit à cheval sur minuit : 23:23 → 05:25 = 6 h 02, total du jour de minuit à minuit ---
+  {
+    const { ctx, page } = await phone(browser, 'petit-android', URL, errors);
+    // La nuit d'avant-hier à hier (toujours passée, quelle que soit l'heure du test), et une sieste hier.
+    const [night, nap] = await page.evaluate(() => {
+      const d = (days, h, m) => { const x = new Date(); x.setDate(x.getDate() + days); x.setHours(h, m, 0, 0); return x.getTime(); };
+      return [{ at: d(-2, 23, 23), endAt: d(-1, 5, 25) }, { at: d(-1, 14, 0), endAt: d(-1, 15, 30) }];
+    });
+    await seed(page, [{ kind: 'sleep', id: 'nuit', ...night }, { kind: 'sleep', id: 'sieste', ...nap }]);
+    await openTab(page, 'Dodo');
+    await page.getByRole('button', { name: /^Hier/ }).click();
+    const text = (loc) => loc.innerText().then((t) => t.replace(/\s+/g, ' ').trim());
+    const rows = await page.locator('.sleep-row').all();
+    check('Nuit 23:23 → 05:25 : la ligne garde 6 h 02 et dit « compté ce jour : 5 h 25, après minuit »', rows.length === 2 && (await text(rows[1])) === 'la veille 23:23 → 05:25 6 h 02 compté ce jour : 5 h 25, après minuit', await text(rows[1]));
+    check('Hier : total de minuit à minuit = 5 h 25 + sieste 1 h 30 = 6h55', /6h55 2 dodos/.test(await text(page.locator('.bilan-dodo'))), await text(page.locator('.bilan-dodo')));
+    check('Hier : page sans défilement', await noPageScroll(page));
+    await page.screenshot({ path: 'e2e/shots/nuit-minuit.png' });
+    const days = page.locator('.strip-day');
+    await days.nth((await days.count()) - 3).click();
+    const row = await text(page.locator('.sleep-row').first());
+    check('Avant-hier : la même nuit, « compté ce jour : 37 min, avant minuit »', row === '23:23 → 05:25 le lendemain 6 h 02 compté ce jour : 37 min, avant minuit', row);
+    check('Avant-hier : total de minuit à minuit = 37min', /37min 1 dodo/.test(await text(page.locator('.bilan-dodo'))), await text(page.locator('.bilan-dodo')));
     await ctx.close();
   }
 

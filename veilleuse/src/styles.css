@@ -1363,6 +1363,21 @@ a.action {
   white-space: nowrap;
 }
 
+/* Dodo à cheval sur minuit : la part comptée dans le total du jour, en petit sous la ligne. */
+.log-row.sleep-row.has-note {
+  row-gap: 1px;
+  padding-top: 7px;
+  padding-bottom: 7px;
+}
+
+.sleep-note {
+  grid-column: 1 / -1;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Dodo en cours : la ligne est teintée, comme la zone du bas. */
 .log-row.sleep-row.is-live {
   background: color-mix(in srgb, var(--sleep) 14%, var(--surface));

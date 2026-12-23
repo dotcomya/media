@@ -168,6 +168,13 @@ describe('dodo et éveil', () => {
     expect(sleepInDay([nap, night], addDays(day21, 1), at(23, 12))).toBe(6 * H);
   });
 
+  it('nuit de 23:23 à 05:25 : 6 h 02 de dodo, 37 min la veille et 5 h 25 le jour même', () => {
+    const night2325 = sleep(at(21, 23, 23), at(22, 5, 25));
+    expect(night2325.endAt! - night2325.at).toBe(6 * H + 2 * 60_000);
+    expect(sleepInDay([night2325], day21, at(22, 12))).toBe(37 * 60_000);
+    expect(sleepInDay([night2325], addDays(day21, 1), at(22, 12))).toBe(5 * H + 25 * 60_000);
+  });
+
   it('compte un dodo en cours jusqu’à maintenant', () => {
     expect(sleepInDay([sleep(at(21, 20, 0), null)], day21, at(21, 22, 15))).toBe(2.25 * H);
   });
