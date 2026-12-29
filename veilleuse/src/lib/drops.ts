@@ -19,7 +19,7 @@ export interface Drop {
 }
 
 /** Signature des mots du papa. */
-export const SIGNATURE = 'moi';
+export const SIGNATURE = 'Yacine';
 
 /** Une ligne, ou [qui la donne, la ligne] ; « moi » = mot du papa. */
 type Line = string | [from: string, text: string];
