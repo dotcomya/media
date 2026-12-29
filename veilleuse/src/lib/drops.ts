@@ -1,7 +1,7 @@
 /**
- * Le petit mot du jour : une ligne qui tombe du logo à la première ouverture de la journée
- * (et une fois la nuit), et une de plus à chaque fois qu'on touche le logo.
- * Les étapes (1 mois, 100e repas, record de dodo) passent avant le mot du jour.
+ * Le petit mot : une ligne qui tombe du logo à chaque ouverture de l'app, et une de plus à
+ * chaque fois qu'on touche le logo. Les étapes (1 mois, 100e repas, record de dodo) passent
+ * avant ; la nuit, un mot sur deux est un mot de nuit.
  */
 import { formatSpan } from './format';
 import { DAY, HOUR, MINUTE, startOfDay } from './time';
@@ -21,6 +21,7 @@ export interface Drop {
 /** Signature des mots du papa. */
 export const SIGNATURE = 'moi';
 
+/** Une ligne, ou [qui la donne, la ligne] ; « moi » = mot du papa. */
 type Line = string | [from: string, text: string];
 
 /** Ses mots à lui. */
@@ -43,6 +44,38 @@ const LUI: string[] = [
   'Mon amour, une chose à la fois. Je prends le reste.',
   'Le chou, va t’allonger. C’est un ordre gentil.',
   'Mon amour, tu fais ça mieux que tu ne le crois.',
+  'Babe, tu es mon humain préféré. Bébé est ex æquo.',
+  'Le chou, tu as le droit d’être fatiguée et géniale à la fois.',
+  'Je t’aime. Je l’écris ici parce que tu as les mains prises.',
+  'Babe, tes cernes sont jolies. Mais va dormir quand même.',
+  'Le chou, ton instinct est bon. Écoute-le.',
+  'Mon amour, on rira de tout ça dans un an. Promis.',
+  'Je t’aime comme au premier jour. Avec moins de sommeil.',
+  'Tu pleures devant les pubs et tu as toujours raison. Parfait.',
+  'Le chou, si tu lis ceci, tu as droit à un câlin. Réclame-le.',
+  'Mon amour, ce soir c’est moi qui choisis le resto. Enfin, le livreur.',
+  'Babe, tu fais une maman incroyable. Et une femme pas mal non plus.',
+  'Le chou, souffle. Tu n’as rien à réussir aujourd’hui.',
+  'Je suis fier de toi. Je te le redirai en vrai.',
+  'Mon amour, ton cœur d’artichaut, c’est ce que je préfère chez toi.',
+  'Babe, appelle-moi pour rien. J’adore les appels pour rien.',
+  'Le chou, les messages des autres peuvent attendre.',
+  'Je t’aime. C’est le seul message qui n’attend pas de réponse.',
+  'Mon amour, tu es la personne la plus juste que je connaisse.',
+  'Babe, on fait une sacrée équipe. Toi surtout.',
+  'Le chou, la douche d’abord. Le monde attendra dix minutes.',
+  'Je t’aime en pyjama, en jogging, en larmes et en fou rire.',
+  'Babe, tu viens sûrement de faire un truc génial. Comme d’hab.',
+  'Le chou, ton sourire fatigué reste mon préféré.',
+  'Je t’aime un peu plus à chaque couche changée. Ça fait beaucoup.',
+  'Babe, c’est normal de ne pas tout savoir. Personne ne sait.',
+  'Le chou, tu es plus forte que tu ne le sens.',
+  'Mon amour, demain je me lève en premier. Rappelle-le-moi.',
+  'Le chou, tu as le droit de dire non aux visites.',
+  'Babe, je pense à toi. Là, maintenant.',
+  'Le chou, rien ne presse. Sauf peut-être un câlin.',
+  'Mon amour, tu ressens tout très fort. C’est pour ça qu’il est si bien.',
+  'Je t’aime, mon amour. Même quand tu me dis de baisser d’un ton.',
 ];
 
 /** Les petites techniques des pros, en une ligne. */
@@ -65,6 +98,46 @@ const PRO: Line[] = [
   ['Psy', 'Tenir la journée, c’est déjà une journée réussie.'],
   ['Sophrologue', 'Épaules aux oreilles, cinq secondes. Relâche. Encore une fois.'],
   ['Sage-femme', 'Une main pour bébé, l’autre pour un en-cas. Mange.'],
+  ['Sage-femme', 'Un nouveau-né se nourrit à la demande. Pas besoin de montre.'],
+  ['Pédiatre', 'Il pousse et devient tout rouge pour un caca ? Normal, il apprend.'],
+  ['Pédiatre', 'Pas de bain tous les jours : deux ou trois par semaine suffisent.'],
+  ['Pédiatre', 'Mains et pieds un peu froids, c’est normal. Touche plutôt sa nuque.'],
+  ['Pédiatre', 'Sur le dos, dans son lit, rien autour : le dodo le plus sûr.'],
+  ['Pédiatre', 'Un peu de lait qui remonte après le repas : banal s’il grossit bien.'],
+  ['Pédiatre', 'Bébé agité en fin de journée : très fréquent, et ça passe.'],
+  ['Pédiatre', 'Les petits boutons du visage des premières semaines partent seuls.'],
+  ['Pédiatre', 'Il louche un peu ? Normal jusqu’à 3 ou 4 mois.'],
+  ['Pédiatre', 'Les sursauts en dormant, c’est le réflexe de Moro. Rien d’inquiétant.'],
+  ['Pédiatre', 'Il respire vite, puis lentement en dormant : normal à cet âge.'],
+  ['Pédiatre', 'Lui parler, même de tout et de rien, c’est déjà l’éveiller.'],
+  ['Pédiatre', 'Pas besoin de jouets : ton visage est son jouet préféré.'],
+  ['Sage-femme', 'Tétées en rafale le soir ? Classique : il fait le plein pour la nuit.'],
+  ['Sage-femme', 'Accepte toutes les aides proposées. Les plats cuisinés aussi.'],
+  ['Sage-femme', 'Pour la tétée : un coussin sous le bras, les épaules basses.'],
+  ['Sage-femme', 'Les visites, c’est trente minutes. Et elles apportent à manger.'],
+  ['Sage-femme', 'Allonge-toi au moins une fois par jour, même sans dormir.'],
+  ['Sage-femme', 'Ton ventre met des semaines à redescendre. Il a fait un bébé.'],
+  ['Sage-femme', 'Les sueurs de nuit des premières semaines : les hormones s’ajustent.'],
+  ['Sage-femme', 'Une question, même petite ? La sage-femme est là pour ça.'],
+  ['Lactation', 'Tu l’entends déglutir ? Il boit bien.'],
+  ['Lactation', 'Des tétées longues au début, c’est normal. Elles raccourcissent.'],
+  ['Lactation', 'Sein, biberon ou les deux : nourri et aimé, c’est l’essentiel.'],
+  ['Psy', 'Les émotions en montagnes russes, au début, c’est le programme normal.'],
+  ['Psy', 'Tu n’as pas à aimer chaque instant. Personne ne le fait.'],
+  ['Psy', 'Écris trois lignes sur ta journée. Ta tête se vide un peu.'],
+  ['Psy', 'Remplace « je dois » par « je choisis ». Ou par « plus tard ».'],
+  ['Psy', 'Une pensée n’est pas un fait. Surtout à 4 h du matin.'],
+  ['Psy', 'Demander de l’aide, c’est de l’organisation, pas un échec.'],
+  ['Psy', 'Une main sur le cœur, l’autre sur le ventre. Trois respirations.'],
+  ['Sophrologue', 'Souffle comme dans une paille, tout doucement. Trois fois.'],
+  ['Sophrologue', 'Pieds bien à plat, sens le sol. Tu es là. C’est tout.'],
+  ['Sophrologue', 'Bâille exprès, deux fois. Le corps comprend qu’on se pose.'],
+  ['Sophrologue', 'Desserre la mâchoire. Laisse tomber les épaules. Voilà.'],
+  ['Kiné', 'Pour ramasser bébé : genoux pliés, dos droit, bébé contre toi.'],
+  ['Kiné', 'Pour allaiter, amène bébé à toi, pas toi à bébé.'],
+  ['Kiné', 'Tousser ou éternuer ? Serre le périnée juste avant.'],
+  ['Sommeil', 'Couche-toi tôt un soir cette semaine. Même à 21 h. Surtout à 21 h.'],
+  ['Sommeil', 'Écran éteint dix minutes avant de dormir : on s’endort plus vite.'],
 ];
 
 /** Ce que fait ce petit être. */
@@ -76,6 +149,25 @@ const FAIT: string[] = [
   'Un nouveau-né dort environ 16 h par jour. En petits morceaux.',
   'Le vrai premier sourire arrive vers 6 semaines. Guette bien.',
   'Il a environ 300 os, plus que toi. Ils se soudent en grandissant.',
+  'Contre toi, il sent ton cœur battre. Ça le rassure.',
+  'De tout ce qu’il voit, il préfère les visages.',
+  'Il serre ton doigt par réflexe. Mais il le serre quand même.',
+  'Son cœur bat environ deux fois plus vite que le tien.',
+  'Pas de vraies larmes avant quelques semaines : il pleure à sec.',
+  'Ses rotules sont encore en cartilage. Elles durciront plus tard.',
+  'Il double son poids de naissance vers 4 ou 5 mois.',
+  'Le premier mois, il grandit de 3 à 4 cm.',
+  'La moitié de son sommeil est agitée : c’est là que son cerveau se construit.',
+  'En sommeil agité, il bouge, il grimace, il sourit. Il rêve peut-être.',
+  'Il entend très bien depuis la naissance. Chante-lui, même faux.',
+  'Tire-lui la langue : il essaiera peut-être de t’imiter.',
+  'Au début, il voit surtout les contrastes. Et ton visage.',
+  'Ses premiers « areuh » arrivent vers 2 mois.',
+  'Les premiers mois, il prend environ 150 à 200 g par semaine.',
+  'Son toucher est très développé : les câlins comptent double.',
+  'Il reconnaît aussi la voix de son père. Enfin, il y travaille.',
+  'Son cerveau double de volume la première année.',
+  'Il sait déjà téter, avaler et respirer en rythme. Pas mal, pour un débutant.',
 ];
 
 /** La nuit, entre 1 h et 5 h ({heure} : « 3 h 12 »). */
@@ -84,23 +176,32 @@ const NUIT: Line[] = [
   'Nuit courte ? Sieste longue demain. C’est la règle.',
   '{heure}. Tu fais ça très bien, même dans le noir.',
   ['Psy', 'La nuit grossit les soucis. Au matin, ils auront rétréci.'],
-  'Je t’aime, même à {heure}. Surtout à {heure}.',
+  ['moi', 'Je t’aime, même à {heure}. Surtout à {heure}.'],
+  '{heure}. La ville dort, bébé mange, et toi tu assures.',
+  'Petite tétée de nuit, grande championne.',
+  '{heure}. Un verre d’eau pour toi aussi.',
+  ['Psy', 'La nuit, on ne décide rien. On verra demain.'],
+  ['Sommeil', 'Lumière douce, pas d’écran fort : vous vous rendormirez plus vite.'],
+  ['moi', 'Réveille-moi si tu veux. Vraiment.'],
+  '{heure}. Les meilleures mamans du monde sont toutes debout.',
+  ['Pédiatre', 'La nuit, on change la couche seulement si elle est sale ou très mouillée.'],
+  ['moi', 'Le chou, tu es belle même à {heure}.'],
+  'Il est {heure}. Ça compte double pour le karma.',
+  ['Sophrologue', 'Pendant la tétée, ferme les yeux et souffle long. Tu te reposes aussi.'],
 ];
 
-/** Tout ce qui peut tomber le jour, dans un ordre tiré au sort. */
+/** Tout ce qui peut tomber, dans un ordre tiré au sort. */
 export const POOL: Drop[] = [
   ...LUI.map((text, i) => ({ id: `lui-${i}`, text, signed: true })),
   ...PRO.map((line, i) => toDrop(`pro-${i}`, line)),
   ...FAIT.map((text, i) => ({ id: `fait-${i}`, text })),
 ];
 
-export const NIGHT: Drop[] = NUIT.map((line, i) => ({
-  ...toDrop(`nuit-${i}`, line),
-  signed: typeof line === 'string' && line.startsWith('Je '),
-}));
+export const NIGHT: Drop[] = NUIT.map((line, i) => toDrop(`nuit-${i}`, line));
 
 function toDrop(id: string, line: Line): Drop {
-  return typeof line === 'string' ? { id, text: line } : { id, from: line[0], text: line[1] };
+  if (typeof line === 'string') return { id, text: line };
+  return line[0] === 'moi' ? { id, text: line[1], signed: true } : { id, from: line[0], text: line[1] };
 }
 
 const FEED_STEPS = [100, 250, 500, 1000, 2000];
@@ -121,13 +222,14 @@ export interface DropFacts {
 
 /** Ce que ce téléphone a déjà montré (gardé entre deux ouvertures). */
 export interface DropMemory {
-  /** Dernier créneau servi : « <début du jour>:jour » ou « …:nuit ». */
-  slot: string;
-  /** Ordre du tirage en cours (indices de POOL) et prochaine position. */
+  /** Tirage en cours dans POOL : ordre et prochaine position. */
   order: number[];
   next: number;
-  /** Dernier mot de nuit, pour ne pas le servir deux fois de suite. */
-  night: number;
+  /** Même chose pour les mots de nuit. */
+  nightOrder: number[];
+  nightNext: number;
+  /** Le dernier mot était un mot de nuit (la nuit, on alterne). */
+  lastNight: boolean;
   /** Étapes d'âge déjà fêtées. */
   seen: string[];
   /** Palier de repas déjà fêté (ou déjà passé quand la fonction est arrivée). */
@@ -138,51 +240,49 @@ export interface DropMemory {
 
 /** Première ouverture : ce qui est déjà acquis ne se fête pas en retard. */
 export function freshMemory(facts: DropFacts): DropMemory {
-  return { slot: '', order: [], next: 0, night: -1, seen: [], feeds: feedStep(facts.feeds), record: facts.longestSleepMs };
+  return {
+    order: [],
+    next: 0,
+    nightOrder: [],
+    nightNext: 0,
+    lastNight: false,
+    seen: [],
+    feeds: feedStep(facts.feeds),
+    record: facts.longestSleepMs,
+  };
 }
 
-/** Le mot de cette ouverture, ou rien si ce créneau a déjà eu le sien (sauf étape à fêter). */
-export function dailyDrop(facts: DropFacts, memory: DropMemory, random = Math.random): { drop: Drop | null; memory: DropMemory } {
-  const slot = slotOf(facts.now);
+/** Le mot de cette ouverture : une étape à fêter d'abord, sinon un mot (de nuit une fois sur deux, la nuit). */
+export function openingDrop(facts: DropFacts, memory: DropMemory, random = Math.random): { drop: Drop; memory: DropMemory } {
   const step = milestone(facts, memory);
-  if (step) return { drop: step.drop, memory: { ...step.memory, slot } };
-  if (memory.slot === slot) return { drop: null, memory };
-  if (slot.endsWith(':nuit')) {
-    let i = Math.floor(random() * NIGHT.length);
-    if (i === memory.night) i = (i + 1) % NIGHT.length;
-    return { drop: withHour(NIGHT[i], facts.now), memory: { ...memory, slot, night: i } };
+  if (step) return step;
+  const h = new Date(facts.now).getHours();
+  if (h >= 1 && h < 5 && !memory.lastNight) {
+    const [i, nightOrder, nightNext] = draw(memory.nightOrder, memory.nightNext, NIGHT.length, random);
+    return { drop: withHour(NIGHT[i], facts.now), memory: { ...memory, nightOrder, nightNext, lastNight: true } };
   }
-  return pick({ ...memory, slot }, random);
+  return anotherDrop(memory, random);
 }
 
-/** Le logo touché : un mot de plus, sans compter dans le mot du jour. */
+/** Un mot du tirage (aussi quand on touche le logo). */
 export function anotherDrop(memory: DropMemory, random = Math.random): { drop: Drop; memory: DropMemory } {
-  return pick(memory, random);
-}
-
-function pick(memory: DropMemory, random: () => number): { drop: Drop; memory: DropMemory } {
-  let { order, next } = memory;
-  if (order.length !== POOL.length || next >= order.length) {
-    order = shuffle(POOL.length, random, order[order.length - 1]);
-    next = 0;
-  }
-  return { drop: POOL[order[next]], memory: { ...memory, order, next: next + 1 } };
+  const [i, order, next] = draw(memory.order, memory.next, POOL.length, random);
+  return { drop: POOL[i], memory: { ...memory, order, next, lastNight: false } };
 }
 
 /** Tout passe une fois avant de revenir ; jamais deux fois le même d'affilée. */
-function shuffle(size: number, random: () => number, avoidFirst?: number): number[] {
-  const a = Array.from({ length: size }, (_, i) => i);
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
+function draw(order: number[], next: number, size: number, random: () => number): [number, number[], number] {
+  if (!Array.isArray(order) || order.length !== size || !(next < size)) {
+    const last = Array.isArray(order) ? order[order.length - 1] : undefined;
+    order = Array.from({ length: size }, (_, i) => i);
+    for (let i = order.length - 1; i > 0; i--) {
+      const j = Math.floor(random() * (i + 1));
+      [order[i], order[j]] = [order[j], order[i]];
+    }
+    if (order.length > 1 && order[0] === last) [order[0], order[1]] = [order[1], order[0]];
+    next = 0;
   }
-  if (a.length > 1 && a[0] === avoidFirst) [a[0], a[1]] = [a[1], a[0]];
-  return a;
-}
-
-function slotOf(now: number): string {
-  const h = new Date(now).getHours();
-  return `${startOfDay(now)}:${h >= 1 && h < 5 ? 'nuit' : 'jour'}`;
+  return [order[next], order, next + 1];
 }
 
 function withHour(drop: Drop, now: number): Drop {
@@ -195,7 +295,7 @@ function feedStep(feeds: number): number {
   return FEED_STEPS.filter((n) => n <= feeds).pop() ?? 0;
 }
 
-/** Une étape à fêter aujourd'hui : âge, nombre de repas, record de dodo. */
+/** Une étape à fêter : âge (le jour même), nombre de repas, record de dodo. Chacune une fois. */
 function milestone(facts: DropFacts, memory: DropMemory): { drop: Drop; memory: DropMemory } | null {
   const age = ageStep(facts);
   if (age && !memory.seen.includes(age.id)) {

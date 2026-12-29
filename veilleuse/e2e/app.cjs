@@ -257,17 +257,16 @@ async function sleepFlow(page, name) {
     await drop.waitFor({ state: 'detached' });
     await brand.click();
     check('Petit mot : le toucher le fait partir, le suivant est différent', (await drop.innerText()) !== first);
-    // Un vrai téléphone : le mot du jour tombe à l'ouverture, une seule fois.
+    // Un vrai téléphone : un mot tombe à chaque ouverture, jamais le même deux fois de suite.
     await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
-    await page.evaluate(() => localStorage.removeItem('nous3-petit-mot'));
     await page.reload();
     await drop.waitFor({ timeout: 3000 });
-    check('Petit mot : il tombe à la première ouverture du jour', (await drop.innerText()).trim().length > 10);
+    const opened = await drop.innerText();
+    check('Petit mot : il tombe à l’ouverture', opened.trim().length > 10, opened);
     await page.screenshot({ path: 'e2e/shots/petit-mot.png' });
     await page.reload();
-    await page.locator('.tabs').waitFor();
-    await page.waitForTimeout(1500);
-    check('Petit mot : une seule fois par jour', (await drop.count()) === 0);
+    await drop.waitFor({ timeout: 3000 });
+    check('Petit mot : un autre à l’ouverture suivante', (await drop.innerText()) !== opened);
     await setSettings(page, { drops: false });
     await brand.click();
     await page.waitForTimeout(300);

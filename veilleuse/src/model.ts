@@ -114,7 +114,7 @@ export interface Settings {
   pushOn: boolean;
   /** Onglet ouvert : les repas et les couches, ou les dodos (gardé d'une ouverture à l'autre). */
   view: View;
-  /** Le petit mot du jour, qui tombe du logo (réglable sur chaque téléphone). */
+  /** Le petit mot qui tombe du logo à chaque ouverture (réglable sur chaque téléphone). */
   drops: boolean;
 }
 

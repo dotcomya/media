@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { isFeed } from '../model';
-import { anotherDrop, dailyDrop, freshMemory, SIGNATURE, type Drop, type DropFacts, type DropMemory } from '../lib/drops';
+import { anotherDrop, freshMemory, openingDrop, SIGNATURE, type Drop, type DropFacts, type DropMemory } from '../lib/drops';
 import { useAppState } from '../store';
 import { LogoMark } from './Logo';
 
 const KEY = 'nous3-petit-mot';
+/** Absence au-delà de laquelle un retour dans l'app compte comme une ouverture. */
+const AWAY = 60_000;
 
 function load(): DropMemory | null {
   try {
@@ -24,8 +26,8 @@ function save(memory: DropMemory): void {
 }
 
 /**
- * Le petit mot du jour : il tombe du logo à la première ouverture de la journée (ou au retour
- * dans l'app), et toucher le logo en fait tomber un autre.
+ * Le petit mot : il tombe du logo à chaque ouverture de l'app, et toucher le logo en fait
+ * tomber un autre.
  */
 export function useDrops(enabled: boolean) {
   const { profile, entries, sleeps } = useAppState();
@@ -60,22 +62,28 @@ export function useDrops(enabled: boolean) {
     // Les tests automatisés ne le voient pas tomber tout seul (ils le demandent quand il le faut).
     if (!enabled || navigator.webdriver) return;
     let wait = 0;
-    const check = () => {
-      clearTimeout(wait);
-      if (document.visibilityState !== 'visible') return;
+    let leftAt = 0;
+    const open = () => {
       // Laisse d'abord l'app s'afficher.
       wait = window.setTimeout(() => {
         const now = facts.current();
-        const { drop, memory } = dailyDrop(now, load() ?? freshMemory(now));
+        const { drop, memory } = openingDrop(now, load() ?? freshMemory(now));
         save(memory);
-        if (drop) show(drop);
+        show(drop);
       }, 700);
     };
-    check();
-    document.addEventListener('visibilitychange', check);
+    // À chaque ouverture, et à chaque retour dans l'app après plus d'une minute ailleurs
+    // (pas en revenant aussitôt de Raccourcis après avoir lancé le réveil).
+    const onVisibility = () => {
+      clearTimeout(wait);
+      if (document.visibilityState === 'hidden') leftAt = Date.now();
+      else if (leftAt && Date.now() - leftAt >= AWAY) open();
+    };
+    open();
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       clearTimeout(wait);
-      document.removeEventListener('visibilitychange', check);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [enabled]);
 
