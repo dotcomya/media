@@ -114,6 +114,8 @@ export interface Settings {
   pushOn: boolean;
   /** Onglet ouvert : les repas et les couches, ou les dodos (gardé d'une ouverture à l'autre). */
   view: View;
+  /** Le petit mot du jour, qui tombe du logo (réglable sur chaque téléphone). */
+  drops: boolean;
 }
 
 export type View = 'repas' | 'dodo';
@@ -128,6 +130,7 @@ export const DEFAULT_SETTINGS: Settings = {
   activeFeed: null,
   pushOn: false,
   view: 'repas',
+  drops: true,
 };
 
 /** Profil effectif : celui enregistré, sinon les anciens réglages de ce téléphone. */

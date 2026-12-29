@@ -14,6 +14,7 @@ import { Composer } from './Composer';
 import { DayStrip } from './DayStrip';
 import { EntrySheet } from './EntrySheet';
 import { Icon } from './Icon';
+import { DropCard, useDrops } from './Drop';
 import { LogoMark, Wordmark } from './Logo';
 import { SleepBilan, SleepDay, useSleepBilan } from './SleepDay';
 import { SleepZone } from './SleepZone';
@@ -36,6 +37,7 @@ interface Props {
 export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
   const day = useDay();
   const { settings, sync, profile, sleeps } = useAppState();
+  const drops = useDrops(settings.drops);
   const [editing, setEditing] = useState<Entry | null>(null);
   const [editingSleep, setEditingSleep] = useState<Sleep | null>(null);
   // Ni iPhone ni Android (ordinateur…) : on explique comment régler le réveil soi-même.
@@ -116,10 +118,12 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
   return (
     <>
       <header class="topbar">
-        <div class="topbar-brand">
-          <LogoMark size={34} />
+        <button type="button" class="topbar-brand" aria-label="Nous 3" onClick={drops.more}>
+          <span class={drops.hop ? 'brand-hop is-hop' : 'brand-hop'} key={drops.hop}>
+            <LogoMark size={34} />
+          </span>
           <Wordmark />
-        </div>
+        </button>
         {alarmAt !== undefined &&
           (!canAlarm ? (
             <button
@@ -161,6 +165,9 @@ export function DayPage({ onOpenSettings, onOpenWeek, onOpenWeight }: Props) {
           {/* Partage actif : point vert ; serveur injoignable : point jaune (détail dans Réglages). */}
           {sync.family && <span class={`head-dot${syncWarn ? ' is-warn' : ''}`} />}
         </button>
+        {drops.shown && (
+          <DropCard key={drops.shown.n} drop={drops.shown.drop} leaving={drops.shown.leaving} onClose={drops.hide} />
+        )}
       </header>
 
       <div class="day-title">

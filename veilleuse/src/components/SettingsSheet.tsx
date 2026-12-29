@@ -123,6 +123,7 @@ export function SettingsSheet({ onClose, onOpenWeek, onOpenWeight }: Props) {
             onChange={chooseTheme}
           />
         </Row>
+        <SwitchRow label="Petit mot du jour" sub="Tombe du logo une fois par jour" on={settings.drops} onChange={(drops) => updateSettings({ drops })} />
         <InstallRow />
       </Group>
 

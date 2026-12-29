@@ -111,6 +111,14 @@ Le code vit dans le dossier `veilleuse/` (ancien nom de travail).
   entre les deux téléphones), partager le résumé d'aujourd'hui (pour le pédiatre
   ou la sage-femme), export CSV de toutes les données, pesées comprises
   (séparateur `;`, s'ouvre directement dans Excel en français), thème.
+- **Petit mot du jour** : à la première ouverture de la journée (et une fois
+  la nuit, entre 1 h et 5 h), une ligne tombe du logo puis repart toute seule
+  au bout de quelques secondes : un mot du papa, une petite technique de
+  sage-femme, de pédiatre, de psy ou de sophrologue, ou ce que sait déjà faire
+  bébé. Les étapes passent avant (une semaine, chaque mois, 100 jours, 100e
+  repas, record de dodo). Toucher le logo en fait tomber un autre. Jamais deux
+  fois le même avant d'avoir tout vu (`src/lib/drops.ts`). Se coupe téléphone
+  par téléphone dans Réglages → Application.
 - Mode sombre chaud par défaut, mode clair dans Réglages ; prénom du bébé
   facultatif ; vibration à chaque saisie sur Android (Safari iOS ne la gère pas).
 

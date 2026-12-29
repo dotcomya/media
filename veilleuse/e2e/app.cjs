@@ -241,6 +241,40 @@ async function sleepFlow(page, name) {
     await ctx.close();
   }
 
+  // --- Petit mot du jour : il tombe du logo -------------------------------------
+  {
+    const { ctx, page } = await phone(browser, 'petit-android', URL, errors);
+    const drop = page.locator('.drop');
+    const brand = page.locator('.topbar-brand');
+    // Les robots de test ne le reçoivent pas tout seul : toucher le logo en fait tomber un.
+    await page.waitForTimeout(1200);
+    check('Petit mot : rien ne tombe tout seul pendant les tests', (await drop.count()) === 0);
+    await brand.click();
+    const first = await drop.innerText();
+    check('Petit mot : toucher le logo en fait tomber un', first.trim().length > 10, first);
+    check('Petit mot : posé par-dessus, la page ne bouge pas', await noPageScroll(page));
+    await drop.click();
+    await drop.waitFor({ state: 'detached' });
+    await brand.click();
+    check('Petit mot : le toucher le fait partir, le suivant est différent', (await drop.innerText()) !== first);
+    // Un vrai téléphone : le mot du jour tombe à l'ouverture, une seule fois.
+    await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
+    await page.evaluate(() => localStorage.removeItem('nous3-petit-mot'));
+    await page.reload();
+    await drop.waitFor({ timeout: 3000 });
+    check('Petit mot : il tombe à la première ouverture du jour', (await drop.innerText()).trim().length > 10);
+    await page.screenshot({ path: 'e2e/shots/petit-mot.png' });
+    await page.reload();
+    await page.locator('.tabs').waitFor();
+    await page.waitForTimeout(1500);
+    check('Petit mot : une seule fois par jour', (await drop.count()) === 0);
+    await setSettings(page, { drops: false });
+    await brand.click();
+    await page.waitForTimeout(300);
+    check('Petit mot : désactivé dans les réglages, plus rien', (await drop.count()) === 0);
+    await ctx.close();
+  }
+
   // --- Lien d'invitation ouvert sur un téléphone sans partage --------------------
   {
     const { ctx, page } = await phone(browser, 'pixel', `${URL}#rejoindre=k7qm2xrphw4d`, errors);
