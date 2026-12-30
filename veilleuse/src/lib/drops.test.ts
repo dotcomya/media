@@ -17,7 +17,7 @@ const seeded =
   () =>
     ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646;
 
-describe('petit mot', () => {
+describe('petit mot d’amour', () => {
   it('un mot à chaque ouverture, jamais le même avant d’avoir tout vu, jamais deux fois de suite', () => {
     let memory: DropMemory = freshMemory(facts());
     const random = seeded(7);
@@ -50,35 +50,41 @@ describe('petit mot', () => {
     expect(NIGHT.map((d) => d.id)).toContain(third.drop.id);
     expect(third.drop.id).not.toBe(first.drop.id);
     expect(NIGHT.find((d) => d.text.startsWith('{heure}. Club'))).toBeDefined();
-    expect(openingDrop(facts({ now: at(2026, 12, 29, 6) }), freshMemory(night), () => 0).drop.id).toMatch(/^(lui|pro|fait)-/);
+    expect(openingDrop(facts({ now: at(2026, 12, 29, 6) }), freshMemory(night), () => 0).drop.id).toMatch(/^lui-/);
   });
 
-  it('beaucoup de mots, courts ; ceux du papa signés, les conseils disent qui les donne', () => {
-    expect(POOL.length).toBeGreaterThanOrEqual(130);
-    expect(POOL.filter((d) => d.signed).length).toBeGreaterThanOrEqual(50);
-    expect(POOL.filter((d) => d.from).every((d) => !d.signed)).toBe(true);
+  it('que des mots d’amour, nombreux, courts, tous différents', () => {
+    expect(POOL.length).toBeGreaterThanOrEqual(150);
+    expect(NIGHT.length).toBeGreaterThanOrEqual(15);
     expect([...POOL, ...NIGHT].every((d) => d.text.length <= 80)).toBe(true);
-    expect(new Set(POOL.map((d) => d.text)).size).toBe(POOL.length);
-    expect(NIGHT.filter((d) => d.signed).length).toBe(3);
+    expect(new Set([...POOL, ...NIGHT].map((d) => d.text)).size).toBe(POOL.length + NIGHT.length);
   });
 
   it('fête la semaine, les mois et les 100 jours, une seule fois', () => {
     const f = facts({ now: at(2026, 12, 8, 10) });
     const week = openingDrop(f, freshMemory(f), seeded());
-    expect(week.drop).toMatchObject({ id: 'j7', party: true, text: 'Lou a une semaine. Et vous, une semaine de parents.' });
+    expect(week.drop).toMatchObject({
+      id: 'j7',
+      party: true,
+      text: 'Lou a une semaine. Et toi, une semaine de maman formidable.',
+    });
     expect(openingDrop({ ...f, now: at(2026, 12, 8, 20) }, week.memory, seeded()).drop.party).toBeFalsy();
 
     const month = facts({ now: at(2027, 1, 1), birthDate: '2026-12-01' });
-    expect(openingDrop(month, freshMemory(month), seeded()).drop.text).toBe('Lou a 1 mois aujourd’hui. Bravo à vous trois.');
+    expect(openingDrop(month, freshMemory(month), seeded()).drop.text).toBe(
+      'Lou a 1 mois aujourd’hui. Merci pour chacun de ces jours, mon amour.',
+    );
     const hundred = facts({ now: at(2027, 3, 11), birthDate: '2026-12-01', babyName: '' });
-    expect(openingDrop(hundred, freshMemory(hundred), seeded()).drop.text).toBe('100 jours aujourd’hui. Ça se fête.');
+    expect(openingDrop(hundred, freshMemory(hundred), seeded()).drop.text).toBe(
+      '100 jours aujourd’hui. 100 jours que tu m’épates.',
+    );
   });
 
   it('fête le 100e repas, sans rattraper les paliers déjà passés', () => {
     const memory = freshMemory(facts({ feeds: 312 }));
     expect(openingDrop(facts({ feeds: 499 }), memory, seeded()).drop.party).toBeFalsy();
     const step = openingDrop(facts({ feeds: 500 }), memory, seeded());
-    expect(step.drop.text).toBe('500 repas notés. Ça en fait, du lait.');
+    expect(step.drop.text).toBe('500 repas notés. Merci pour chacun, mon amour.');
     expect(openingDrop(facts({ feeds: 501 }), step.memory, seeded()).drop.party).toBeFalsy();
   });
 
@@ -86,7 +92,7 @@ describe('petit mot', () => {
     const memory = freshMemory(facts({ longestSleepMs: 3 * HOUR }));
     expect(openingDrop(facts({ longestSleepMs: 3 * HOUR + 10 * MINUTE }), memory, seeded()).drop.party).toBeFalsy();
     const record = openingDrop(facts({ longestSleepMs: 4 * HOUR + 12 * MINUTE }), memory, seeded());
-    expect(record.drop.text).toBe('Record battu : 4 h 12 de dodo d’affilée.');
+    expect(record.drop.text).toBe('Record : 4 h 12 de dodo d’affilée. J’espère que tu en as profité, le chou.');
     expect(openingDrop(facts({ longestSleepMs: 4 * HOUR + 12 * MINUTE }), record.memory, seeded()).drop.party).toBeFalsy();
   });
 });

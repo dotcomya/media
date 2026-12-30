@@ -250,16 +250,6 @@ button:disabled {
   font: 700 0.98rem/1.38 var(--font-round);
 }
 
-.drop-text small {
-  display: block;
-  margin-bottom: 1px;
-  color: color-mix(in srgb, var(--brand-sage) 70%, var(--text));
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
 .drop-sign {
   color: var(--accent);
   white-space: nowrap;

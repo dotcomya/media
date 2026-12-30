@@ -112,14 +112,13 @@ Le code vit dans le dossier `veilleuse/` (ancien nom de travail).
   ou la sage-femme), export CSV de toutes les données, pesées comprises
   (séparateur `;`, s'ouvre directement dans Excel en français), thème.
 - **Petit mot** : à chaque ouverture de l'app (ou retour après plus d'une
-  minute ailleurs), une ligne tombe du logo puis repart toute seule au bout de
-  quelques secondes : un mot du papa, une petite technique de sage-femme, de
-  pédiatre, de psy ou de sophrologue, ou ce que sait déjà faire bébé ; la nuit
-  (1 h – 5 h), un mot sur deux est un mot de nuit. Les étapes passent avant
-  (une semaine, chaque mois, 100 jours, 100e repas, record de dodo). Toucher
-  le logo en fait tomber un autre. Plus de 130 mots, jamais le même avant
-  d'avoir tout vu (`src/lib/drops.ts`). Se coupe téléphone par téléphone dans
-  Réglages → Application.
+  minute ailleurs), un mot d'amour signé Yacine tombe du logo puis repart tout
+  seul au bout de quelques secondes ; la nuit (1 h – 5 h), un mot sur deux est
+  un mot de nuit. Les étapes passent avant, dans le même ton (une semaine,
+  chaque mois, 100 jours, 100e repas, record de dodo). Toucher le logo en fait
+  tomber un autre. Plus de 170 mots, jamais le même avant d'avoir tout vu
+  (`src/lib/drops.ts`). Se coupe téléphone par téléphone dans Réglages →
+  Application.
 - Mode sombre chaud par défaut, mode clair dans Réglages ; prénom du bébé
   facultatif ; vibration à chaque saisie sur Android (Safari iOS ne la gère pas).
 

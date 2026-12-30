@@ -106,9 +106,8 @@ export function DropCard({ drop, leaving, onClose }: { drop: Drop; leaving: bool
         {drop.party ? '🎉' : <LogoMark size={22} />}
       </span>
       <p class="drop-text">
-        {drop.from && <small>{drop.from}</small>}
         {drop.text}
-        {drop.signed && <span class="drop-sign"> — {SIGNATURE}</span>}
+        <span class="drop-sign"> — {SIGNATURE}</span>
       </p>
     </div>
   );

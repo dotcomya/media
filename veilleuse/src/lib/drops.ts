@@ -1,7 +1,7 @@
 /**
- * Le petit mot : une ligne qui tombe du logo à chaque ouverture de l'app, et une de plus à
+ * Le petit mot : un mot d'amour qui tombe du logo à chaque ouverture de l'app, et un de plus à
  * chaque fois qu'on touche le logo. Les étapes (1 mois, 100e repas, record de dodo) passent
- * avant ; la nuit, un mot sur deux est un mot de nuit.
+ * avant ; la nuit, un mot sur deux est un mot de nuit. Tous signés.
  */
 import { formatSpan } from './format';
 import { DAY, HOUR, MINUTE, startOfDay } from './time';
@@ -10,21 +10,14 @@ export interface Drop {
   /** Pour les tests et pour ne pas répéter. */
   id: string;
   text: string;
-  /** Qui donne le conseil : « Sage-femme », « Pédiatre »… */
-  from?: string;
-  /** Mot du papa : signé. */
-  signed?: boolean;
   /** Une étape à fêter. */
   party?: boolean;
 }
 
-/** Signature des mots du papa. */
+/** La signature, sous chaque mot. */
 export const SIGNATURE = 'Yacine';
 
-/** Une ligne, ou [qui la donne, la ligne] ; « moi » = mot du papa. */
-type Line = string | [from: string, text: string];
-
-/** Ses mots à lui. */
+/** Ses mots d'amour et ses attentions. */
 const LUI: string[] = [
   'Je t’aime, le chou. Voilà, c’est dit.',
   'Petit rappel : tu es formidable. Fin du rappel.',
@@ -76,133 +69,140 @@ const LUI: string[] = [
   'Le chou, rien ne presse. Sauf peut-être un câlin.',
   'Mon amour, tu ressens tout très fort. C’est pour ça qu’il est si bien.',
   'Je t’aime, mon amour. Même quand tu me dis de baisser d’un ton.',
-];
-
-/** Les petites techniques des pros, en une ligne. */
-const PRO: Line[] = [
-  ['Sage-femme', 'Un grand verre d’eau à chaque tétée.'],
-  ['Sophrologue', 'Expire plus longtemps que tu inspires. Trois fois. Voilà.'],
-  ['Pédiatre', 'Les pleurs culminent vers 6 semaines. Après, ça redescend.'],
-  ['Pédiatre', 'Un « chhhh » bien fort près de son oreille : ça le calme.'],
-  ['Sage-femme', 'Bébé dort ? Toi aussi. La vaisselle attendra.'],
-  ['Psy', 'Nomme ce que tu ressens. Ça le fait déjà baisser.'],
-  ['Sage-femme', 'Dix minutes de lumière du jour le matin : vos horloges s’accordent.'],
-  ['Psy', 'Que dirais-tu à ta meilleure amie ? Dis-le-toi.'],
-  ['Pédiatre', 'Six couches mouillées par jour, passé la première semaine : il boit assez.'],
-  ['Pédiatre', 'Le hoquet ne le gêne pas. Vraiment.'],
-  ['Pédiatre', 'Il éternue ? Son nez se nettoie. Ce n’est pas un rhume.'],
-  ['Pédiatre', 'Grognements et soupirs en dormant : normal, il est juste bruyant.'],
-  ['Kiné', 'Pour te lever, roule d’abord sur le côté.'],
-  ['Psy', 'Une chose à la fois. Juste la suivante.'],
-  ['Sage-femme', 'Le peau à peau calme bébé. Et sa maman aussi.'],
-  ['Psy', 'Tenir la journée, c’est déjà une journée réussie.'],
-  ['Sophrologue', 'Épaules aux oreilles, cinq secondes. Relâche. Encore une fois.'],
-  ['Sage-femme', 'Une main pour bébé, l’autre pour un en-cas. Mange.'],
-  ['Sage-femme', 'Un nouveau-né se nourrit à la demande. Pas besoin de montre.'],
-  ['Pédiatre', 'Il pousse et devient tout rouge pour un caca ? Normal, il apprend.'],
-  ['Pédiatre', 'Pas de bain tous les jours : deux ou trois par semaine suffisent.'],
-  ['Pédiatre', 'Mains et pieds un peu froids, c’est normal. Touche plutôt sa nuque.'],
-  ['Pédiatre', 'Sur le dos, dans son lit, rien autour : le dodo le plus sûr.'],
-  ['Pédiatre', 'Un peu de lait qui remonte après le repas : banal s’il grossit bien.'],
-  ['Pédiatre', 'Bébé agité en fin de journée : très fréquent, et ça passe.'],
-  ['Pédiatre', 'Les petits boutons du visage des premières semaines partent seuls.'],
-  ['Pédiatre', 'Il louche un peu ? Normal jusqu’à 3 ou 4 mois.'],
-  ['Pédiatre', 'Les sursauts en dormant, c’est le réflexe de Moro. Rien d’inquiétant.'],
-  ['Pédiatre', 'Il respire vite, puis lentement en dormant : normal à cet âge.'],
-  ['Pédiatre', 'Lui parler, même de tout et de rien, c’est déjà l’éveiller.'],
-  ['Pédiatre', 'Pas besoin de jouets : ton visage est son jouet préféré.'],
-  ['Sage-femme', 'Tétées en rafale le soir ? Classique : il fait le plein pour la nuit.'],
-  ['Sage-femme', 'Accepte toutes les aides proposées. Les plats cuisinés aussi.'],
-  ['Sage-femme', 'Pour la tétée : un coussin sous le bras, les épaules basses.'],
-  ['Sage-femme', 'Les visites, c’est trente minutes. Et elles apportent à manger.'],
-  ['Sage-femme', 'Allonge-toi au moins une fois par jour, même sans dormir.'],
-  ['Sage-femme', 'Ton ventre met des semaines à redescendre. Il a fait un bébé.'],
-  ['Sage-femme', 'Les sueurs de nuit des premières semaines : les hormones s’ajustent.'],
-  ['Sage-femme', 'Une question, même petite ? La sage-femme est là pour ça.'],
-  ['Lactation', 'Tu l’entends déglutir ? Il boit bien.'],
-  ['Lactation', 'Des tétées longues au début, c’est normal. Elles raccourcissent.'],
-  ['Lactation', 'Sein, biberon ou les deux : nourri et aimé, c’est l’essentiel.'],
-  ['Psy', 'Les émotions en montagnes russes, au début, c’est le programme normal.'],
-  ['Psy', 'Tu n’as pas à aimer chaque instant. Personne ne le fait.'],
-  ['Psy', 'Écris trois lignes sur ta journée. Ta tête se vide un peu.'],
-  ['Psy', 'Remplace « je dois » par « je choisis ». Ou par « plus tard ».'],
-  ['Psy', 'Une pensée n’est pas un fait. Surtout à 4 h du matin.'],
-  ['Psy', 'Demander de l’aide, c’est de l’organisation, pas un échec.'],
-  ['Psy', 'Une main sur le cœur, l’autre sur le ventre. Trois respirations.'],
-  ['Sophrologue', 'Souffle comme dans une paille, tout doucement. Trois fois.'],
-  ['Sophrologue', 'Pieds bien à plat, sens le sol. Tu es là. C’est tout.'],
-  ['Sophrologue', 'Bâille exprès, deux fois. Le corps comprend qu’on se pose.'],
-  ['Sophrologue', 'Desserre la mâchoire. Laisse tomber les épaules. Voilà.'],
-  ['Kiné', 'Pour ramasser bébé : genoux pliés, dos droit, bébé contre toi.'],
-  ['Kiné', 'Pour allaiter, amène bébé à toi, pas toi à bébé.'],
-  ['Kiné', 'Tousser ou éternuer ? Serre le périnée juste avant.'],
-  ['Sommeil', 'Couche-toi tôt un soir cette semaine. Même à 21 h. Surtout à 21 h.'],
-  ['Sommeil', 'Écran éteint dix minutes avant de dormir : on s’endort plus vite.'],
-];
-
-/** Ce que fait ce petit être. */
-const FAIT: string[] = [
-  'Il voit net à 25 cm : pile la distance de ton visage pendant la tétée.',
-  'Il reconnaît ta voix depuis le ventre.',
-  'Il reconnaît ton odeur entre toutes.',
-  'À la naissance, son estomac a la taille d’une cerise. Vers un mois, d’un œuf.',
-  'Un nouveau-né dort environ 16 h par jour. En petits morceaux.',
-  'Le vrai premier sourire arrive vers 6 semaines. Guette bien.',
-  'Il a environ 300 os, plus que toi. Ils se soudent en grandissant.',
-  'Contre toi, il sent ton cœur battre. Ça le rassure.',
-  'De tout ce qu’il voit, il préfère les visages.',
-  'Il serre ton doigt par réflexe. Mais il le serre quand même.',
-  'Son cœur bat environ deux fois plus vite que le tien.',
-  'Pas de vraies larmes avant quelques semaines : il pleure à sec.',
-  'Ses rotules sont encore en cartilage. Elles durciront plus tard.',
-  'Il double son poids de naissance vers 4 ou 5 mois.',
-  'Le premier mois, il grandit de 3 à 4 cm.',
-  'La moitié de son sommeil est agitée : c’est là que son cerveau se construit.',
-  'En sommeil agité, il bouge, il grimace, il sourit. Il rêve peut-être.',
-  'Il entend très bien depuis la naissance. Chante-lui, même faux.',
-  'Tire-lui la langue : il essaiera peut-être de t’imiter.',
-  'Au début, il voit surtout les contrastes. Et ton visage.',
-  'Ses premiers « areuh » arrivent vers 2 mois.',
-  'Les premiers mois, il prend environ 150 à 200 g par semaine.',
-  'Son toucher est très développé : les câlins comptent double.',
-  'Il reconnaît aussi la voix de son père. Enfin, il y travaille.',
-  'Son cerveau double de volume la première année.',
-  'Il sait déjà téter, avaler et respirer en rythme. Pas mal, pour un débutant.',
+  // Attentions
+  'Le chou, un grand verre d’eau à chaque tétée. C’est moi qui te le dis.',
+  'Mon amour, mange un petit truc. Pour moi.',
+  'Babe, cale bien ton dos, un coussin sous le bras. Tu le mérites.',
+  'Le chou, dix minutes dehors te feront du bien. Je t’aime.',
+  'Mon amour, ferme les yeux deux minutes. Je suis là.',
+  'Babe, desserre les épaules. Voilà. Je t’aime.',
+  'Le chou, tu n’as rien à prouver à personne. Surtout pas à moi.',
+  'Mon amour, pose le téléphone et souffle un peu. Après ce mot.',
+  'Babe, ce soir, le dîner, c’est pour moi.',
+  'Le chou, respire. Long, plus long. Voilà. Je t’aime.',
+  'Mon amour, tu as le droit de pleurer. Je suis là pour les câlins.',
+  'Babe, dis-moi ce dont tu as besoin. Je m’en occupe.',
+  'Le chou, couche-toi tôt ce soir. Je prends le premier réveil.',
+  'Mon amour, prends ton temps. Rien ne presse ici.',
+  'Babe, un bain chaud ce soir ? Je garde bébé.',
+  'Le chou, aujourd’hui tu fais ce que tu peux. Et c’est parfait.',
+  'Mon amour, ne réponds à personne. Sauf à moi, si tu veux.',
+  'Babe, tes besoins comptent aussi. Beaucoup.',
+  'Le chou, une sieste maintenant, c’est un cadeau pour nous trois.',
+  'Mon amour, si c’est dur, dis-le-moi. On porte ça à deux.',
+  'Le chou, tu as le droit de prendre du temps pour toi. Sans culpabiliser.',
+  'Mon amour, donne-moi un peu de ce qui pèse. Je suis là pour ça.',
+  'Babe, aujourd’hui, sois douce avec toi. Comme tu l’es avec nous.',
+  'Mon amour, viens, massage des pieds ce soir. C’est réservé.',
+  'Le chou, je te garde la meilleure place sur le canapé.',
+  'Babe, ce soir, câlin canapé. Obligatoire.',
+  'Mon amour, prends soin de toi comme tu prends soin de bébé.',
+  'Le chou, tes larmes sont les bienvenues. Mes bras aussi.',
+  // Je t'aime
+  'Je t’aime, babe. Simplement.',
+  'Le chou, tu es ma personne préférée. Depuis le début.',
+  'Mon amour, te regarder avec bébé, c’est mon moment préféré.',
+  'Le chou, merci pour tout ce que tu fais et que personne ne voit.',
+  'Mon amour, je te trouve belle. Là, tout de suite, comme tu es.',
+  'Babe, tu es ma meilleure décision.',
+  'Je t’aime, le chou. Ça ne change pas avec les nuits courtes.',
+  'Mon amour, tu es la plus douce des mamans. Et la plus drôle.',
+  'Babe, ton rire me manque quand tu dors. Mais dors.',
+  'Mon amour, tu me rends meilleur. Sans faire exprès.',
+  'Babe, je t’aime pour ton cœur immense. Et pour tout le reste.',
+  'Le chou, je veux être ton endroit calme. Appuie-toi.',
+  'Mon amour, j’aime ta façon de regarder bébé.',
+  'Babe, tendre et juste à la fois : je ne connais personne comme toi.',
+  'Le chou, je t’aime quand tu doutes aussi. Surtout quand tu doutes.',
+  'Mon amour, notre famille commence par toi.',
+  'Babe, tu as un cœur gros comme ça. Bébé a de la chance d’être dedans.',
+  'Je t’aime. C’est tout. C’est déjà beaucoup.',
+  'Mon amour, tu es mon équipe préférée. Pour toujours.',
+  'Babe, je repense à notre premier rendez-vous. Regarde où on en est.',
+  'Le chou, je t’aime plus que le silence d’un bébé qui dort. C’est énorme.',
+  'Mon amour, tes câlins réparent tout. Ceux de bébé aussi, maintenant.',
+  'Babe, merci de nous aimer si fort, bébé et moi.',
+  'Le chou, tu es émue pour un rien. C’est pour ça que je t’aime.',
+  'Mon amour, je te choisirais encore. Tous les jours.',
+  'Babe, ta patience m’impressionne. Ta douceur aussi.',
+  'Le chou, à côté de toi, je me sens capable de tout.',
+  'Mon amour, je t’envoie un câlin. Il arrive dans trois secondes.',
+  'Babe, ce mot est un bisou. Sur le front.',
+  'Mon amour, je suis fier d’être ton mari.',
+  'Babe, tu es mon point fixe, même quand tout bouge.',
+  'Le chou, tu n’as jamais été aussi belle. Je le pense vraiment.',
+  'Mon amour, tendre et solide à la fois : mon genre préféré.',
+  'Babe, je t’aime avec ou sans shampoing du jour.',
+  'Le chou, tu as fait un bébé. Tu peux tout faire.',
+  'Mon amour, j’aime notre vie à trois. Grâce à toi.',
+  'Babe, tu es exactement la maman que j’espérais pour nos enfants.',
+  'Le chou, tu as le plus beau cœur que je connaisse.',
+  'Mon amour, merci. Pour aujourd’hui, pour hier, pour demain.',
+  'Babe, je t’aime. Ne lève pas les yeux au ciel.',
+  'Le chou, tu as le droit d’être fragile. Je suis solide pour deux.',
+  'Mon amour, je sais que c’est dur. Je sais aussi que tu es géniale.',
+  'Le chou, je pense à toi. Tout le temps, en fait.',
+  'Mon amour, j’aime ta voix quand tu parles à bébé.',
+  'Babe, tes berceuses sont meilleures que n’importe quelle playlist.',
+  'Le chou, j’adore tes « chhhh ». Même moi, ils me calment.',
+  'Babe, tu as droit à un « bravo » par heure. Bravo.',
+  'Mon amour, jamais été aussi amoureux. Ni aussi crevé. Bon combo.',
+  'Babe, ton intuition de maman m’épate chaque jour.',
+  'Le chou, tu as un talent fou pour aimer.',
+  'Mon amour, je t’aime de la pointe des cheveux au bout des chaussons.',
+  'Babe, si tu doutes, relis ce mot : tu es formidable.',
+  'Le chou, tu n’es jamais seule. Jamais.',
+  'Mon amour, j’adore te voir maman. Ça te va si bien.',
+  'Babe, ta douceur avec bébé, je pourrais la regarder des heures.',
+  'Le chou, on va y arriver. On y arrive déjà.',
+  'Mon amour, tu es la plus juste. Même quand tu as tort. Ah non, jamais.',
+  'Babe, je t’aime fort. Comme un bébé qui serre un doigt.',
+  'Le chou, ton cœur d’artichaut a assez de feuilles pour nous trois.',
+  'Babe, garde-moi le dernier câlin de la journée.',
+  'Le chou, je t’aime comme tu es, là, maintenant.',
+  'Mon amour, tu mérites des fleurs tous les jours. Je note.',
+  'Babe, tu es mon plus beau oui.',
+  'Mon amour, tu es une maman merveilleuse. Je te le dirai cent fois.',
+  'Babe, tu as un sourire qui répare mes journées.',
+  'Le chou, je t’aime plus fort que les pleurs de 18 h.',
+  'Mon amour, je suis là. Aujourd’hui, demain, et pour les couches de 4 h.',
+  'Babe, tu es belle. Même avec du lait sur le tee-shirt.',
+  'Le chou, ta tendresse est ce qu’il y a de plus beau dans cette maison.',
+  'Mon amour, un jour bébé saura sa chance. Moi, je la connais déjà.',
+  'Babe, toujours la plus belle de la pièce. Même en peignoir.',
+  'Le chou, je suis ton fan numéro un. Bébé, numéro deux.',
+  'Le chou, tu es plus qu’assez. Toujours.',
+  'Mon amour, je ne te le dis pas assez : merci.',
+  'Babe, tu fais de notre maison un endroit doux.',
+  'Le chou, tu deviens une maman géniale. C’est déjà fait, en fait.',
 ];
 
 /** La nuit, entre 1 h et 5 h ({heure} : « 3 h 12 »). */
-const NUIT: Line[] = [
-  '{heure}. Club très fermé des parents réveillés.',
-  'Nuit courte ? Sieste longue demain. C’est la règle.',
+const NUIT: string[] = [
+  'Je t’aime, même à {heure}. Surtout à {heure}.',
+  'Réveille-moi si tu veux. Vraiment.',
+  'Le chou, tu es belle même à {heure}.',
   '{heure}. Tu fais ça très bien, même dans le noir.',
-  ['Psy', 'La nuit grossit les soucis. Au matin, ils auront rétréci.'],
-  ['moi', 'Je t’aime, même à {heure}. Surtout à {heure}.'],
-  '{heure}. La ville dort, bébé mange, et toi tu assures.',
-  'Petite tétée de nuit, grande championne.',
-  '{heure}. Un verre d’eau pour toi aussi.',
-  ['Psy', 'La nuit, on ne décide rien. On verra demain.'],
-  ['Sommeil', 'Lumière douce, pas d’écran fort : vous vous rendormirez plus vite.'],
-  ['moi', 'Réveille-moi si tu veux. Vraiment.'],
-  '{heure}. Les meilleures mamans du monde sont toutes debout.',
-  ['Pédiatre', 'La nuit, on change la couche seulement si elle est sale ou très mouillée.'],
-  ['moi', 'Le chou, tu es belle même à {heure}.'],
-  'Il est {heure}. Ça compte double pour le karma.',
-  ['Sophrologue', 'Pendant la tétée, ferme les yeux et souffle long. Tu te reposes aussi.'],
+  '{heure}. Je suis à côté, même endormi. Je t’aime.',
+  'Mon amour, {heure}, tu assures. Moi, je ronfle. Pardon.',
+  'Le chou, {heure} : un verre d’eau pour toi aussi.',
+  'Babe, à {heure}, tu es la plus courageuse de la maison.',
+  'Mon amour, la nuit passera. Mon amour pour toi, non.',
+  'Le chou, ferme les yeux pendant la tétée. Je veille avec toi.',
+  '{heure}. Petite tétée de nuit, grande championne. Je t’aime.',
+  'Babe, nuit courte ? Demain, sieste longue. Je m’en charge.',
+  'Le chou, les soucis de la nuit rétrécissent au matin. Je t’aime.',
+  'Mon amour, {heure}. Si tu veux un câlin, secoue-moi.',
+  'Babe, j’aime nos fous rires du milieu de la nuit.',
+  'Le chou, {heure} et toujours aussi douce. Comment tu fais ?',
+  'Mon amour, la nuit, on ne décide rien. On se fait un câlin.',
+  '{heure}. Club très fermé des parents réveillés. Tu es la présidente.',
 ];
 
 /** Tout ce qui peut tomber, dans un ordre tiré au sort. */
-export const POOL: Drop[] = [
-  ...LUI.map((text, i) => ({ id: `lui-${i}`, text, signed: true })),
-  ...PRO.map((line, i) => toDrop(`pro-${i}`, line)),
-  ...FAIT.map((text, i) => ({ id: `fait-${i}`, text })),
-];
+export const POOL: Drop[] = LUI.map((text, i) => ({ id: `lui-${i}`, text }));
 
-export const NIGHT: Drop[] = NUIT.map((line, i) => toDrop(`nuit-${i}`, line));
-
-function toDrop(id: string, line: Line): Drop {
-  if (typeof line === 'string') return { id, text: line };
-  return line[0] === 'moi' ? { id, text: line[1], signed: true } : { id, from: line[0], text: line[1] };
-}
+export const NIGHT: Drop[] = NUIT.map((text, i) => ({ id: `nuit-${i}`, text }));
 
 const FEED_STEPS = [100, 250, 500, 1000, 2000];
 /** Un dodo d'au moins 3 h, et au moins 15 min de mieux que le dernier fêté. */
@@ -304,14 +304,18 @@ function milestone(facts: DropFacts, memory: DropMemory): { drop: Drop; memory: 
   const step = feedStep(facts.feeds);
   if (step > memory.feeds) {
     return {
-      drop: { id: `repas-${step}`, text: `${step} repas notés. Ça en fait, du lait.`, party: true },
+      drop: { id: `repas-${step}`, text: `${step} repas notés. Merci pour chacun, mon amour.`, party: true },
       memory: { ...memory, feeds: step },
     };
   }
   const best = facts.longestSleepMs;
   if (best >= RECORD_MIN && best >= memory.record + RECORD_STEP) {
     return {
-      drop: { id: 'record', text: `Record battu : ${formatSpan(best)} de dodo d’affilée.`, party: true },
+      drop: {
+        id: 'record',
+        text: `Record : ${formatSpan(best)} de dodo d’affilée. J’espère que tu en as profité, le chou.`,
+        party: true,
+      },
       memory: { ...memory, record: best },
     };
   }
@@ -330,19 +334,22 @@ function ageStep({ now, birthDate, babyName }: DropFacts): Drop | null {
     return {
       id: 'j7',
       text: name
-        ? `${name} a une semaine. Et vous, une semaine de parents.`
-        : 'Une semaine aujourd’hui. Et une semaine de parents.',
+        ? `${name} a une semaine. Et toi, une semaine de maman formidable.`
+        : 'Une semaine de maman formidable. Je t’aime.',
     };
-  if (days === 14) return { id: 'j14', text: 'Deux semaines. Vous êtes déjà des pros du rot.' };
+  if (days === 14) return { id: 'j14', text: 'Deux semaines de maman. Déjà une pro. Je t’aime.' };
   if (days === 100)
-    return { id: 'j100', text: name ? `100 jours avec ${name}. Ça se fête.` : '100 jours aujourd’hui. Ça se fête.' };
+    return {
+      id: 'j100',
+      text: name ? `100 jours avec ${name}. 100 jours que tu m’épates.` : '100 jours aujourd’hui. 100 jours que tu m’épates.',
+    };
   if (today.getDate() === d && months >= 1 && months <= 12) {
     const n = months === 12 ? 'un an' : `${months} mois`;
     return {
       id: `m${months}`,
       text: name
-        ? `${name} a ${n} aujourd’hui. Bravo à vous trois.`
-        : `${n[0].toUpperCase()}${n.slice(1)} aujourd’hui. Bravo à vous trois.`,
+        ? `${name} a ${n} aujourd’hui. Merci pour chacun de ces jours, mon amour.`
+        : `${n[0].toUpperCase()}${n.slice(1)} aujourd’hui. Merci pour chacun de ces jours, mon amour.`,
     };
   }
   return null;
