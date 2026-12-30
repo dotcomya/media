@@ -1,7 +1,7 @@
 // Service worker de Nous 3. Ce fichier est un modèle : au build, vite.config.ts
 // y injecte la version et la liste des fichiers de l'app (marqueurs en majuscules ci-dessous).
-const CACHE = 'veilleuse-bb95eef8962c';
-const PRECACHE = ["./","assets/index-Daa4dRzp.js","assets/index-DNoBvRqy.css","icons/apple-touch-icon.png","icons/favicon.svg","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","manifest.webmanifest"];
+const CACHE = 'veilleuse-eab5b6d02176';
+const PRECACHE = ["./","assets/index-ZgvsPuVU.js","assets/index-Bs8nLjDE.css","icons/apple-touch-icon.png","icons/favicon.svg","icons/icon-192.png","icons/icon-512.png","icons/icon-maskable-512.png","manifest.webmanifest"];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
