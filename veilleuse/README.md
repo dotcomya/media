@@ -116,7 +116,7 @@ Le code vit dans le dossier `veilleuse/` (ancien nom de travail).
   seul au bout de quelques secondes ; la nuit (1 h – 5 h), un mot sur deux est
   un mot de nuit. Les étapes passent avant, dans le même ton (une semaine,
   chaque mois, 100 jours, 100e repas, record de dodo). Toucher le logo en fait
-  tomber un autre. Plus de 170 mots, jamais le même avant d'avoir tout vu
+  tomber un autre. 170 mots, jamais le même avant d'avoir tout vu
   (`src/lib/drops.ts`). Se coupe téléphone par téléphone dans Réglages →
   Application.
 - Mode sombre chaud par défaut, mode clair dans Réglages ; prénom du bébé
