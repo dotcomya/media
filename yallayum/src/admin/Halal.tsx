@@ -1,3 +1,4 @@
+/** @jsxImportSource preact */
 // Vérification halal : files de travail, preuves datées, décisions motivées.
 //
 // Le badge public n'est jamais saisi : il se recalcule à partir des preuves.
@@ -11,8 +12,8 @@ import { addDays, daysBetween } from '../domain/hours';
 import { isDiscoverable } from '../domain/publication';
 import { can } from '../domain/rbac';
 import type { EvidenceMethod, HalalClaim, HalalClaimKind, HalalScope } from '../domain/types';
-import { Icon } from '../ui/Icon';
-import { TrustBadge } from '../ui/bits';
+import { Icon } from './kit/Icon';
+import { TrustBadge } from './kit/bits';
 import { HALAL_QUEUES } from './metrics';
 import {
   auditEntry,

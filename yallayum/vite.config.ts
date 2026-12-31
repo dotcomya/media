@@ -8,8 +8,11 @@ import { defineConfig } from 'vite';
 // scripts/artifact.mjs assemble en une page unique, tuiles comprises.
 export default defineConfig(({ mode }) => ({
   base: './',
-  oxc: { jsx: { runtime: 'automatic', importSource: 'preact' } },
-  define: { __ARTIFACT__: JSON.stringify(mode === 'artifact') },
+  // L'application est en React ; le back-office reste en Preact, par un pragma en
+  // tête de ses fichiers (@jsxImportSource preact).
+  oxc: { jsx: { runtime: 'automatic', importSource: 'react' } },
+  // Le mode bibliothèque ne remplace pas process.env : sans cela, React s'arrête au démarrage.
+  define: { __ARTIFACT__: JSON.stringify(mode === 'artifact'), ...(mode === 'artifact' ? { 'process.env.NODE_ENV': '"production"' } : {}) },
   build:
     mode === 'artifact'
       ? {

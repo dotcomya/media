@@ -1,6 +1,6 @@
 // Petit magasin d'état observable, sans dépendance.
 
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useRef, useSyncExternalStore } from 'react';
 
 type Listener = () => void;
 
@@ -29,18 +29,9 @@ export function createStore<T extends object>(initial: T): Store<T> {
 
 /** Lit une portion de l'état et se met à jour quand elle change (comparaison stricte). */
 export function useStore<T extends object, S>(store: Store<T>, select: (s: T) => S): S {
-  const [value, setValue] = useState(() => select(store.get()));
   const selectRef = useRef(select);
   selectRef.current = select;
-  useEffect(() => {
-    const check = () => {
-      const next = selectRef.current(store.get());
-      setValue((prev) => (Object.is(prev, next) ? prev : next));
-    };
-    check();
-    return store.subscribe(check);
-  }, [store]);
-  return value;
+  return useSyncExternalStore(store.subscribe, () => selectRef.current(store.get()));
 }
 
 /** Lecture et écriture protégées : le stockage peut être absent ou refusé. */

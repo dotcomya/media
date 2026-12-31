@@ -148,7 +148,8 @@ export type AlcoholPolicy = 'not_served' | 'served' | 'unknown';
 // ─── Médias ─────────────────────────────────────────────────────────────────
 
 /**
- * « illustration » = visuel générique, toujours signalé comme tel à l'écran.
+ * « illustration » = visuel générique ou photo de banque d'images : montre une
+ * cuisine, pas le lieu. Toujours signalé comme tel à l'écran.
  * Jamais d'image générée présentée comme la photo d'un lieu réel.
  */
 export type MediaKind = 'photo' | 'illustration';
@@ -160,6 +161,8 @@ export interface Media {
   alt: string;
   credit?: string;
   license?: string;
+  /** Identifiant de l'image (voir src/data/photos.ts). */
+  src?: string;
   /** Pour une illustration : graine du visuel génératif. */
   seed?: number;
 }

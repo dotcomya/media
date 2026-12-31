@@ -4,13 +4,15 @@
 // (plage 01 99 00 xx xx réservée par l'ARCEP aux œuvres de fiction), dates.
 // Les rues, quartiers et communes sont réels pour que la carte ait du sens ;
 // les numéros de rue sont inventés. Aucune image ne représente un lieu réel :
-// les visuels sont des illustrations génératives, signalées comme telles.
+// les photos viennent d'une banque d'images (src/data/photos.ts) et sont
+// signalées « Photo d'illustration ».
 //
 // Les dates sont relatives au jour d'ouverture du prototype, pour que les
 // échéances (certificat expiré hier, horaires vérifiés il y a 8 mois…)
 // restent vraies quel que soit le moment de la démonstration.
 
 import { PLACES } from '../domain/places';
+import { PHOTOS } from './photos';
 import type {
   Brand,
   Certifier,
@@ -129,7 +131,6 @@ interface Spec {
   temporarilyClosedForDays?: number;
   successorId?: string;
   previousSlugs?: string[];
-  illustrations?: number;
 }
 
 const placeCenter = (id: string) => {
@@ -155,7 +156,6 @@ function build(s: Spec): Restaurant {
   const lng = c.lng + s.dx / (111_320 * Math.cos((c.lat * Math.PI) / 180));
   const slug = slugify(s.name);
   const occasions: OccasionTag[] = (s.occasions ?? []).map(([id, strength]) => ({ id, strength }));
-  const n = s.illustrations ?? 3;
   return {
     id: s.id,
     slug,
@@ -189,11 +189,14 @@ function build(s: Spec): Restaurant {
       menuUrl: s.menu ? 'https://example.com/menu' : undefined,
       menuCheckedAt: s.menu ? ago(35) : undefined,
     },
-    media: Array.from({ length: n }, (_, i) => ({
+    media: (PHOTOS[s.id] ?? []).map(([src, alt, subject], i) => ({
       id: `${s.id}-m${i}`,
       kind: 'illustration' as const,
-      subject: i === 0 ? ('dish' as const) : i === 1 ? ('room' as const) : ('dish' as const),
-      alt: `Illustration générique, pas une photo du lieu`,
+      subject: subject ?? ('dish' as const),
+      alt,
+      src,
+      credit: 'Unsplash',
+      license: 'Licence Unsplash',
       seed: hash(`${s.id}-${i}`),
     })),
     halalClaims: s.claims,

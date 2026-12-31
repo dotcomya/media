@@ -1,3 +1,4 @@
+/** @jsxImportSource preact */
 // Back-office YallaYum : coque, navigation par rôle, sélection de l'acteur.
 
 import './admin.css';
@@ -5,9 +6,9 @@ import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { DEMO_NOTICE } from '../data/demo';
 import { ROLE_LABELS, ROLE_PERMISSIONS, type Permission, type Role } from '../domain/rbac';
-import { Icon, type IconName } from '../ui/Icon';
-import { Switch } from '../ui/bits';
-import { storage } from '../app/store';
+import { Icon, type IconName } from './kit/Icon';
+import { Switch } from './kit/bits';
+import { storage } from './kit/store';
 import { Access } from './Access';
 import { Audit } from './Audit';
 import { Contributions } from './Contributions';

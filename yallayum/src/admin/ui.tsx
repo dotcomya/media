@@ -1,3 +1,4 @@
+/** @jsxImportSource preact */
 // Briques d'interface du back-office : pastilles d'état, chiffres-clés,
 // boîtes de dialogue, champs. Chaque état se lit par une forme et un texte,
 // jamais par la seule couleur.
@@ -8,8 +9,8 @@ import { hoursConfidence, type HoursConfidence } from '../domain/hours';
 import { OPERATING_LABELS, PUBLICATION_LABELS } from '../domain/publication';
 import { can, type Permission, type Scope } from '../domain/rbac';
 import type { OperatingStatus, PublicationStatus, Restaurant } from '../domain/types';
-import { Icon, type IconName } from '../ui/Icon';
-import { useStore } from '../app/store';
+import { Icon, type IconName } from './kit/Icon';
+import { useStore } from './kit/store';
 import { actorFor, data, todayIso, ui, type AdminData, type UiState } from './model';
 
 export function useData<S>(select: (d: AdminData) => S): S {

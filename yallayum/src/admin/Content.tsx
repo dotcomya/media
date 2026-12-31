@@ -1,3 +1,4 @@
+/** @jsxImportSource preact */
 // Contenus : collections éditoriales. Une collection ne peut lier que des
 // fiches visibles du public ; si une fiche liée sort de la découverte
 // (fermeture, suspension), elle est signalée et n'est plus affichée.
@@ -6,8 +7,8 @@ import { useState } from 'preact/hooks';
 import { isDiscoverable } from '../domain/publication';
 import { can } from '../domain/rbac';
 import { normalize } from '../domain/text';
-import { Icon } from '../ui/Icon';
-import { Illustration, hueOf } from '../ui/bits';
+import { Icon } from './kit/Icon';
+import { Illustration, hueOf } from './kit/bits';
 import { auditEntry, commit, data, restaurant, todayIso, toast, type AdminCollection } from './model';
 import { Field, PageHead, Pill, useActor, useData } from './ui';
 

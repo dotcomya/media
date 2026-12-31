@@ -32,21 +32,21 @@ export const TRUST_LEVELS: Record<TrustLevel, TrustLevelInfo> = {
     label: 'Certifié par un organisme',
     short: 'Certifié',
     explanation:
-      "Un organisme de certification atteste cet établissement. Nous avons contrôlé le certificat et sa date de validité ; l'organisme reste responsable de ses contrôles.",
+      "Un organisme de certification atteste cet établissement. Nous avons contrôlé le certificat et sa date de validité ; l’organisme reste responsable de ses contrôles.",
   },
   team_verified: {
     rank: 2,
     label: 'Vérifié par YallaYum',
     short: 'Vérifié',
     explanation:
-      "Notre équipe a contrôlé des justificatifs (factures et certificats des fournisseurs, visite). Ce n'est pas une certification d'organisme.",
+      "Notre équipe a contrôlé des justificatifs (factures et certificats des fournisseurs, visite). Ce n’est pas une certification d’organisme.",
   },
   declared: {
     rank: 1,
     label: 'Déclaré par le restaurant',
     short: 'Déclaré',
     explanation:
-      "Le restaurant nous a déclaré servir halal. Nous n'avons pas encore contrôlé de justificatif : demande des précisions sur place si c'est important pour toi.",
+      "Le restaurant nous a déclaré servir halal. Nous n’avons pas encore contrôlé de justificatif : demande des précisions sur place si c’est important pour toi.",
   },
   unconfirmed: {
     rank: 0,

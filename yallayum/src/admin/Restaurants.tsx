@@ -1,3 +1,4 @@
+/** @jsxImportSource preact */
 // Liste des établissements : recherche, filtres, tri, export.
 
 import { useMemo, useState } from 'preact/hooks';
@@ -6,8 +7,8 @@ import { hoursConfidence } from '../domain/hours';
 import { OPERATING_LABELS, PUBLICATION_LABELS } from '../domain/publication';
 import { normalize } from '../domain/text';
 import type { OperatingStatus, PublicationStatus } from '../domain/types';
-import { Icon } from '../ui/Icon';
-import { TrustBadge } from '../ui/bits';
+import { Icon } from './kit/Icon';
+import { TrustBadge } from './kit/bits';
 import { duplicatePairs, matchesPreset } from './metrics';
 import { go, halalOf, todayIso, ui, type AdminRestaurant } from './model';
 import { CopyBox, Dialog, Empty, HoursPill, OperatingPill, PageHead, PublicationPill, useActor, useData, useUi } from './ui';

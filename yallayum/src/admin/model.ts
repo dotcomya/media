@@ -15,7 +15,7 @@ import type { ChangeProposal, Contribution } from '../domain/moderation';
 import type { AuditEntry } from '../domain/publication';
 import type { Actor, Role } from '../domain/rbac';
 import type { Certifier, ISODate, Restaurant } from '../domain/types';
-import { createStore, storage } from '../app/store';
+import { createStore, storage } from './kit/store';
 
 // ─── Types propres au back-office ───────────────────────────────────────────
 

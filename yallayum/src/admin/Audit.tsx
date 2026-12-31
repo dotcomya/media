@@ -1,3 +1,4 @@
+/** @jsxImportSource preact */
 // Journal d'audit : en ajout seul. Aucune action de cet écran ne modifie
 // une entrée ; côté serveur, chaque entrée est chaînée à la précédente par
 // une empreinte (voir db/schema.sql).
@@ -6,7 +7,7 @@ import { Fragment } from 'preact';
 import { useState } from 'preact/hooks';
 import { can } from '../domain/rbac';
 import type { AuditEntry } from '../domain/publication';
-import { Icon } from '../ui/Icon';
+import { Icon } from './kit/Icon';
 import { actorLabel } from './model';
 import { Denied, Empty, PageHead, fmtDateTime, useActor, useData } from './ui';
 

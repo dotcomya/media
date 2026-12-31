@@ -6,13 +6,13 @@ Ce document dit ce qui est livré dans ce dépôt, ce qui reste à produire avan
 
 | Livrable | Emplacement | Nature | Ce qu'il prouve |
 |---|---|---|---|
-| Prototype mobile interactif | `src/app`, `index.html` ; artefact en fichier unique (`npm run build:artifact`) | Réel dans le navigateur, données fictives | Le parcours chercher → sélectionner → vérifier → partir, la carte d'abord, la feuille à trois hauteurs, la recherche comprise, les niveaux halal, les états d'erreur |
-| Back-office | `src/admin`, `admin.html` (ou `#admin` dans l'artefact) | Réel dans le navigateur, stockage local | Les workflows : vérification halal, modération, conflits de version, import, rôles |
-| Socle métier partagé | `src/domain` | Code de production, testé (68 tests) | Les règles exactes, réutilisables telles quelles par l'app native, l'API et le back-office |
+| App mobile interactive | `src/app`, `index.html` ; site statique embarqué (`npm run build:artifact`) | Réel dans le navigateur, données fictives | Décider en deux gestes (« On mange où ? »), la carte d'abord, la recherche comprise, les niveaux halal, les états d'erreur |
+| Back-office | `src/admin`, `admin.html` | Réel dans le navigateur, stockage local | Les workflows : vérification halal, modération, conflits de version, import, rôles |
+| Socle métier partagé | `src/domain` | Code de production, testé (82 tests) | Les règles exactes, réutilisables telles quelles par l'app native, l'API et le back-office |
 | Schéma de données | `db/schema.sql`, `db/seed-taxonomy.sql` | Code de production, testé sur PostgreSQL 16 + PostGIS (104 vérifications) | Contraintes, sécurité par ligne, fonctions d'ouverture et de niveau halal, idempotence de la fidélité |
 | Plan de reprise des 1 000+ fiches | `db/MIGRATION.md` | Procédure | Format, géocodage, déduplication, correspondance des anciens badges |
 | Contrat d'API | `api/openapi.yaml` | Spécification OpenAPI 3.1 | Les échanges app ↔ serveur et back-office ↔ serveur |
-| Recette | `e2e/run.mjs`, `docs/11-recette.md`, `ci/github-actions.yml` | 16 scénarios de bout en bout, intégration continue proposée | Les 18 cas limites du cahier des charges |
+| Recette | `e2e/run.mjs`, `docs/11-recette.md`, `ci/github-actions.yml` | 19 scénarios de bout en bout, intégration continue proposée | Les cas limites du cahier des charges et la recommandation |
 | Dossier produit | `docs/01` à `docs/12` | Décisions argumentées | Produit, marque, parcours, règles, données, classement, back-office, architecture, mesure, modèle économique |
 
 Ce qui **n'est pas** livré et ne doit pas être présenté comme fait : les applications natives iOS et Android, le serveur d'API, l'hébergement, le fichier Figma, les photos, les contrats partenaires, l'audit de la carte de fidélité actuelle et la revérification des fiches historiques.
@@ -25,10 +25,12 @@ Le principe : on ne publie rien de neuf tant que la confiance n'est pas réparé
 |---|---|---|---|
 | 0. Cadrage | Audit technique de l'app actuelle et de la carte de fidélité ; export de la base ; décisions ouvertes des docs 01 à 12 ; AIPD avec un DPO ; correction des textes App Store (« n°1 », « certifiées », étiquette de confidentialité) | Décisions signées, export propre de la base historique | 2 à 3 semaines |
 | 1. Socle et catalogue | API sur le socle `src/domain` ; base de production ; back-office branché ; import des fiches historiques en brouillon (`db/MIGRATION.md`) ; **campagne de revérification** priorisée par trafic | 300 fiches revérifiées et publiées sur la zone de lancement | 6 à 8 semaines |
-| 2. App mobile, MVP | Explorer (carte, recherche, filtres, fiche, itinéraire), favoris invité, contributions, liens profonds, mesure d'audience exemptée ; React Native + Expo d'après [08](08-architecture.md) | Bêta TestFlight et test interne Google Play, recette de [11](11-recette.md) passée | 8 à 10 semaines, en partie en parallèle de la phase 1 |
-| 3. Lancement Paris et proche couronne | Collections éditoriales reliées à la carte, compte et synchronisation, campagne d'acquisition sobre | North Star mesurée sur 4 semaines, taux de recherches sans résultat sous un seuil fixé | 4 semaines |
+| 2. App mobile, MVP | Carte, « On mange où ? », recherche, filtres, fiche, itinéraire, liste sans compte, contributions, liens profonds, mesure d'audience exemptée ; React Native + Expo d'après [08](08-architecture.md) | Bêta TestFlight et test interne Google Play, recette de [11](11-recette.md) passée | 8 à 10 semaines, en partie en parallèle de la phase 1 |
+| 3. Lancement Paris et proche couronne | Compte et synchronisation de la liste, collections éditoriales si l'usage le demande, campagne d'acquisition sobre | North Star mesurée sur 4 semaines, taux de recherches sans résultat sous un seuil fixé | 4 semaines |
 | 4. Fidélité pilote | 2 ou 3 restaurants, flux « le commerçant scanne la carte du client », paramètres contractualisés | Aucun double crédit, coûts de récompense connus, décision continuer / arrêter | 8 semaines |
 | 5. Extension | Villes suivantes selon la couverture vérifiée, espace restaurateur, offres aux restaurateurs ([10](10-modele-economique.md)) | Seuils du doc 10 atteints | Continu |
+
+**Écartés de la première version**, à reprendre seulement si l'usage le justifie : assistant conversationnel, réseau social, collections, magazine, fidélité, espace restaurateur.
 
 ## 3. Équipe minimale
 

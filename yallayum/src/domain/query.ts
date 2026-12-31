@@ -8,7 +8,7 @@
 
 import { distanceMeters } from './geo';
 import { PLACES, placeKeys, placesNamed, searchPlaces, type Place } from './places';
-import { AMENITIES, CUISINES, OCCASIONS, priceLevelForBudget, cuisine, occasion, amenity } from './taxonomy';
+import { priceMaxLabel, AMENITIES, CUISINES, OCCASIONS, priceLevelForBudget, cuisine, occasion, amenity } from './taxonomy';
 import { normalize, typoBudget, editDistance } from './text';
 import type { LatLng, PriceLevel, Restaurant } from './types';
 
@@ -226,7 +226,7 @@ function buildChips(i: Interpretation): Chip[] {
   for (const id of i.cuisines) chips.push({ kind: 'cuisine', label: cuisine(id)?.label ?? id, id });
   for (const id of i.occasions) chips.push({ kind: 'occasion', label: occasion(id)?.label ?? id, id });
   for (const id of i.amenities) chips.push({ kind: 'amenity', label: amenity(id)?.label ?? id, id });
-  if (i.priceMax) chips.push({ kind: 'price', label: `Jusqu'à ${'€'.repeat(i.priceMax)}` });
+  if (i.priceMax) chips.push({ kind: 'price', label: priceMaxLabel(i.priceMax) });
   if (i.openNow) chips.push({ kind: 'open_now', label: 'Ouvert maintenant' });
   if (i.openAt) chips.push({ kind: 'open_at', label: i.openAt === '00:00' ? 'Ouvert à minuit' : `Ouvert à ${i.openAt.replace(':00', ' h').replace(/^0/, '')}` });
   if (i.text) chips.push({ kind: 'text', label: `« ${i.text} »` });

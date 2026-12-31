@@ -1,3 +1,4 @@
+/** @jsxImportSource preact */
 // Éditeur de fiche : saisie complète, aperçu mobile, transitions de
 // publication, brouillon de modifications issu des contributions, et
 // verrouillage optimiste — deux personnes qui modifient la même fiche ne
@@ -15,8 +16,8 @@ import { can } from '../domain/rbac';
 import { AMENITIES, CUISINE_FAMILIES, CUISINES, OCCASIONS, PRICE_LEVELS, cuisine } from '../domain/taxonomy';
 import { normalize } from '../domain/text';
 import type { BBox, HoursSource, OperatingStatus, PriceLevel, PublicationStatus, Restaurant, SpecialDay, Weekday, WeeklyRange } from '../domain/types';
-import { Icon } from '../ui/Icon';
-import { Illustration, OpenLabel, TrustBadge, hueOf } from '../ui/bits';
+import { Icon } from './kit/Icon';
+import { Illustration, OpenLabel, TrustBadge, hueOf } from './kit/bits';
 import { actorLabel, auditEntry, data, getPath, go, nowIso, restaurant, setPath, toast, todayIso, updateRestaurant, type AdminRestaurant } from './model';
 import { Dialog, Field, HoursPill, OperatingPill, PageHead, PublicationPill, ReasonDialog, useActor, useData, useUi } from './ui';
 

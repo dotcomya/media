@@ -1,7 +1,7 @@
 // Style de carte YallaYum, sur le schéma OpenMapTiles.
 //
 // Une carte calme pour que les adresses ressortent : pas de commerces ni de
-// points d'intérêt concurrents, seulement l'eau (le lagon de la marque), les
+// points d'intérêt concurrents, seulement l'eau (le cyan de la marque), les
 // parcs, la voirie hiérarchisée, les noms de rues et de quartiers, et les
 // stations comme repères. Deux variantes, jour et nuit, aux mêmes couches.
 
@@ -29,45 +29,45 @@ export interface MapPalette {
 }
 
 export const DAY: MapPalette = {
-  land: '#F2F5F3',
-  park: '#DCEBDD',
-  wood: '#D2E6D4',
-  water: '#B4E1EA',
-  waterLabel: '#155B67',
-  landuse: '#EAEFEC',
+  land: '#EEF3F7',
+  park: '#DCEAE6',
+  wood: '#D2E4DF',
+  water: '#A9DDE7',
+  waterLabel: '#0A5566',
+  landuse: '#E6EDF3',
   roadMinor: '#FFFFFF',
   roadMajor: '#FFFFFF',
-  roadMotorway: '#FFF1E2',
-  casing: '#E1E7E5',
-  casingMajor: '#D3DCDA',
-  rail: '#CDD5D4',
-  roadLabel: '#56686C',
-  placeLabel: '#4B5E63',
-  placeLabelStrong: '#1F3238',
-  halo: '#F2F5F3',
-  station: '#3C6BEB',
-  stationLabel: '#2D4F9E',
+  roadMotorway: '#FFFFFF',
+  casing: '#DBE4EC',
+  casingMajor: '#CBD7E2',
+  rail: '#C6D1DD',
+  roadLabel: '#54627A',
+  placeLabel: '#44516B',
+  placeLabelStrong: '#002060',
+  halo: '#EEF3F7',
+  station: '#002060',
+  stationLabel: '#002060',
 };
 
 export const NIGHT: MapPalette = {
-  land: '#0F1B20',
-  park: '#13271F',
-  wood: '#122A22',
-  water: '#0B3440',
-  waterLabel: '#4FB3C4',
-  landuse: '#132228',
-  roadMinor: '#1C2B31',
-  roadMajor: '#26373E',
-  roadMotorway: '#3A3328',
-  casing: '#0F1B20',
-  casingMajor: '#0A1418',
-  rail: '#22333A',
-  roadLabel: '#7F9599',
-  placeLabel: '#90A6AB',
-  placeLabelStrong: '#C9D8DB',
-  halo: '#0F1B20',
-  station: '#7FA1FF',
-  stationLabel: '#A9BEFF',
+  land: '#04102A',
+  park: '#06202F',
+  wood: '#072434',
+  water: '#0B4457',
+  waterLabel: '#6CCBDA',
+  landuse: '#081733',
+  roadMinor: '#10234A',
+  roadMajor: '#1A3262',
+  roadMotorway: '#234079',
+  casing: '#020B20',
+  casingMajor: '#020A1C',
+  rail: '#1A2C52',
+  roadLabel: '#8FA2C4',
+  placeLabel: '#A9B8D2',
+  placeLabelStrong: '#E3ECF7',
+  halo: '#04102A',
+  station: '#43BBCD',
+  stationLabel: '#8FD9E4',
 };
 
 export interface MapSources {
@@ -246,6 +246,7 @@ export function buildStyle(p: MapPalette, src: MapSources): StyleSpecification {
         type: 'circle',
         source: 'omt',
         'source-layer': 'poi',
+        filter: ['all', ['==', ['get', 'class'], 'railway'], ['in', ['coalesce', ['get', 'subclass'], 'station'], ['literal', ['subway', 'railway', 'station', 'halt']]]],
         minzoom: 14,
         paint: {
           'circle-color': p.halo,
@@ -259,7 +260,8 @@ export function buildStyle(p: MapPalette, src: MapSources): StyleSpecification {
         type: 'symbol',
         source: 'omt',
         'source-layer': 'poi',
-        minzoom: 15,
+        filter: ['all', ['==', ['get', 'class'], 'railway'], ['in', ['coalesce', ['get', 'subclass'], 'station'], ['literal', ['subway', 'railway', 'station', 'halt']]]],
+        minzoom: 14.5,
         layout: {
           'text-field': ['get', 'name'],
           'text-font': FONT_BOLD,

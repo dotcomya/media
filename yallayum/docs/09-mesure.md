@@ -11,7 +11,7 @@ Ce document définit ce que YallaYum mesure, comment, et ce qu'il refuse de mesu
 3. **Pas de texte libre brut.** La requête n'est gardée que si la recherche ne donne aucun résultat, nettoyée (`scrubQuery()` : e-mails et numéros remplacés, 60 caractères au plus), et effacée après 90 jours.
 4. **Deux régimes.**
    - `audience` : mesure strictement nécessaire, configurée dans le cadre d'exemption de consentement de la CNIL (finalité limitée, pas de recoupement, pas d'identifiant publicitaire, conservation bornée). À valider par le DPO.
-   - `analytics` : sur consentement explicite, désactivé par défaut (réglage « Mesure d'audience détaillée » dans Profil → Confidentialité).
+   - `analytics` : sur consentement explicite, désactivé par défaut (réglage « Mesure d'audience détaillée » dans les réglages, à rétablir avec l'outil de mesure).
 5. **Aucun SDK publicitaire.** Le comportement de recherche halal peut révéler une conviction religieuse (article 9 du RGPD) ; voir `08-architecture.md` § 6.
 
 ### Session
@@ -263,6 +263,8 @@ On ne juge pas une direction artistique au nombre de vues de maquettes ni aux r�
 **Recommandation** : mesure maison pour les événements produit (le dictionnaire, la validation et la purge existent déjà dans `db/schema.sql`), un outil de suivi des plantages hébergé dans l'UE, et aucune autre bibliothèque tierce de mesure. À valider par le DPO, avec l'inscription des traitements au registre.
 
 ---
+
+> **Depuis la refonte de l'interface**, « Surprends-moi » est remplacé par « On mange où ? », qui émet `search_submitted`. Un événement propre (`trio_shown`, avec le rôle ouvert) reste à définir : c'est lui qui dira si la recommandation aide à décider.
 
 ## Décisions à prendre
 

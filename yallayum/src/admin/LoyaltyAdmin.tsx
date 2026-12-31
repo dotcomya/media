@@ -1,10 +1,11 @@
+/** @jsxImportSource preact */
 // Fidélité : paramètres du programme (provisoires), partenaires,
 // transactions, alertes de fraude, annulations motivées.
 
 import { useMemo, useState } from 'preact/hooks';
 import { balance, isReversed, reverse, type EarnRule, type LoyaltyProgram, type LoyaltyTx, type ProgramStatus } from '../domain/loyalty';
 import { can, visibleTo } from '../domain/rbac';
-import { Icon } from '../ui/Icon';
+import { Icon } from './kit/Icon';
 import { auditEntry, commit, data, partnerName, toast, type ScanAttempt } from './model';
 import { Denied, Field, PageHead, Pill, ReasonDialog, Section, fmtDateTime, useActor, useData } from './ui';
 

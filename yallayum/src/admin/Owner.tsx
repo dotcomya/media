@@ -1,3 +1,4 @@
+/** @jsxImportSource preact */
 // Espace restaurateur : ses établissements, ses statistiques agrégées, ses
 // demandes de modification. Il ne publie rien ; ce qui touche au halal passe
 // par un vérificateur.
@@ -6,8 +7,8 @@ import { useState } from 'preact/hooks';
 import { formatAgo } from '../domain/format';
 import { CONTRIBUTION_STATUS_LABELS, type Contribution, type ContributionKind } from '../domain/moderation';
 import { can } from '../domain/rbac';
-import { Icon } from '../ui/Icon';
-import { Illustration, OpenLabel, TrustBadge, hueOf } from '../ui/bits';
+import { Icon } from './kit/Icon';
+import { Illustration, OpenLabel, TrustBadge, hueOf } from './kit/bits';
 import { openStatus } from '../domain/hours';
 import { auditEntry, commit, data, go, halalOf, nowIso, todayIso, toast } from './model';
 import { Field, PageHead, Pill, PublicationPill, Section, useActor, useData } from './ui';

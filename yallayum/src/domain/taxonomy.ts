@@ -167,6 +167,9 @@ export const PRICE_LEVELS: Record<PriceLevel, { symbol: string; label: string; r
   4: { symbol: '€€€€', label: 'Grande occasion', range: 'plus de 50 €', max: Infinity },
 };
 
+/** « 15 € max » se lit, « Jusqu'à € » se déchiffre. */
+export const priceMaxLabel = (level: PriceLevel) => (level === 4 ? 'Tous budgets' : `${PRICE_LEVELS[level].max} € max`);
+
 /** Niveau de prix maximal compatible avec un budget par personne. */
 export function priceLevelForBudget(euros: number): PriceLevel {
   if (euros <= 15) return 1;

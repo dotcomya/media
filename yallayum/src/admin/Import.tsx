@@ -1,3 +1,4 @@
+/** @jsxImportSource preact */
 // Import CSV de l'ancienne base (format décrit dans db/MIGRATION.md).
 // Analyse d'abord, sans rien écrire ; puis import des lignes valides en
 // brouillon. Rien n'est publié par un import, et aucune mention historique
@@ -11,7 +12,7 @@ import { can } from '../domain/rbac';
 import { cuisine, occasion } from '../domain/taxonomy';
 import { editDistance, normalize } from '../domain/text';
 import type { BBox, HalalClaim, LatLng, PriceLevel, Weekday, WeeklyRange } from '../domain/types';
-import { Icon } from '../ui/Icon';
+import { Icon } from './kit/Icon';
 import { auditEntry, commit, data, go, nowIso, todayIso, toast, type AdminRestaurant } from './model';
 import { PageHead, Pill, Section, useActor } from './ui';
 

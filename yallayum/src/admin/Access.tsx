@@ -1,9 +1,10 @@
+/** @jsxImportSource preact */
 // Accès : matrice des rôles, comptes de l'équipe, demandes RGPD.
 
 import { useState } from 'preact/hooks';
 import { planAccountDeletion } from '../domain/privacy';
 import { can, ROLE_LABELS, ROLE_PERMISSIONS, type Permission, type Role } from '../domain/rbac';
-import { Icon } from '../ui/Icon';
+import { Icon } from './kit/Icon';
 import { auditEntry, commit, data, toast, type PrivacyRequest } from './model';
 import { Dialog, Field, PageHead, Pill, Section, fmtDateTime, useActor, useData } from './ui';
 

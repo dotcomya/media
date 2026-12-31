@@ -4,10 +4,10 @@ Ce document propose l'architecture cible de YallaYum et justifie chaque choix : 
 
 | Brique | Fichier | État |
 |---|---|---|
-| Socle métier TypeScript sans dépendance navigateur | `src/domain/*` | 67 tests (`npm test`) |
+| Socle métier TypeScript sans dépendance navigateur | `src/domain/*` | 82 tests (`npm test`) |
 | Schéma PostgreSQL 16 + PostGIS | `db/schema.sql` | 104 vérifications sur une vraie base (`npm run test:sql`) |
 | Contrat d'API | `api/openapi.yaml` | OpenAPI 3.1, API publique et API d'administration |
-| Prototype mobile web | `src/app/*` | Preact 11 + Vite 8, MapLibre GL JS 5.24 |
+| App mobile web | `src/app/*` | React 19 + Vite 8, Motion 15, MapLibre GL JS 5.24 |
 | Style de carte et tuiles | `src/map/*`, `scripts/tiles.mjs`, `scripts/pack.mjs` | Schéma OpenMapTiles, clair et sombre |
 
 ---
@@ -66,7 +66,7 @@ Principe directeur : **un monolithe modulaire et un seul socle métier**, pas de
 | Partage du socle métier | **Direct** : `src/domain` s'importe tel quel (TypeScript pur, testé) | Réécriture en Dart, puis double maintenance avec l'API TypeScript | Triple réécriture (Swift, Kotlin, serveur) |
 | Partage avec l'API et le back-office | Même langage, mêmes types générés depuis `api/openapi.yaml` | Non | Non |
 | Accessibilité | Rôles, libellés, taille de police système (`allowFontScaling`) ; bon niveau, à tester écran par écran | Arbre sémantique propre ; bon niveau | Le meilleur accès aux API système |
-| Performance carte et gestes | Rendu natif de la carte ; feuille à trois hauteurs avec `react-native-reanimated` et `react-native-gesture-handler` sur le fil d'interface | Moteur de rendu propre, très fluide | Référence |
+| Performance carte et gestes | Rendu natif de la carte ; feuilles et fiche tirables avec `react-native-reanimated` et `react-native-gesture-handler` sur le fil d'interface | Moteur de rendu propre, très fluide | Référence |
 | Mises à jour | Builds EAS, mises à jour du code JS hors store dans le cadre des règles des stores | Store uniquement | Store uniquement |
 | Recrutement en France | Large vivier TypeScript / React | Plus restreint | Deux profils distincts |
 | Coût d'une équipe minimale | 1 base de code mobile | 1 base de code + duplication du domaine | 2 bases de code + duplication |
@@ -100,7 +100,7 @@ packages/contract  types générés depuis api/openapi.yaml (openapi-typescript)
 packages/map-style = src/map/style.ts (JSON de style MapLibre partagé web/mobile)
 ```
 
-Le prototype web (`src/app`) sert de spécification d'interaction : feuille à trois hauteurs, carrousel synchronisé, morphing de la vignette vers la fiche, états. Il ne se porte pas tel quel (Preact/DOM), mais sa logique d'état (`src/app/state.ts`) se transpose presque ligne à ligne.
+Le prototype web (`src/app`) sert de spécification d'interaction : carrousel synchronisé, ouverture de la fiche depuis la photo, trois adresses distribuées, états. Le passage à React rapproche le code de React Native (Motion → Reanimated, dnd kit → Gesture Handler). Il ne se porte pas tel quel (DOM), mais sa logique d'état (`src/app/state.ts`) se transpose presque ligne à ligne.
 
 Le natif ne se justifierait que si un test sur appareil montrait une limite de MapLibre React Native inacceptable (rendu de centaines de marqueurs animés, mémoire). Mesure à faire dès le premier sprint : 300 marqueurs, déplacement de carte, ouverture de la feuille, sur un Android milieu de gamme.
 

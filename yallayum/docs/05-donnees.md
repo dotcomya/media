@@ -255,7 +255,7 @@ Conséquence à anticiper : une déclaration historique datée de 2025 a dépass
 ## 6. Export et portabilité
 
 - `GET /v1/me/export` : favoris, collections, préférences, historique de recherche serveur, consentements, contributions, carte et transactions de fidélité, en JSON lisible.
-- Le prototype propose déjà un export JSON copié dans le presse-papiers (Profil → Confidentialité).
+- L'export JSON existait dans la première interface ; l'app actuelle, sans compte, propose l'effacement complet (Ma liste → Réglages). À rétablir avec le compte.
 - Export du catalogue pour l'équipe : CSV depuis le back-office, mêmes colonnes que l'import.
 
 ## 7. Rétention

@@ -1,3 +1,4 @@
+/** @jsxImportSource preact */
 // Modération des contributions. Aucune contribution ne touche une fiche
 // publiée : acceptée, elle devient une proposition ; appliquée, elle rejoint
 // le brouillon de modifications de la fiche, publié ensuite par un rôle
@@ -19,7 +20,7 @@ import {
 } from '../domain/moderation';
 import { can } from '../domain/rbac';
 import { cuisine } from '../domain/taxonomy';
-import { Icon } from '../ui/Icon';
+import { Icon } from './kit/Icon';
 import { display, PendingBanner } from './Editor';
 import {
   actorLabel,

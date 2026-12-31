@@ -4,24 +4,23 @@
 // sélection, hauteur de la feuille, cadrage de la carte) vit ici et non dans
 // les composants : revenir d'une fiche retrouve exactement l'écran quitté.
 
-import { ARTICLES, CERTIFIERS, COLLECTIONS, LOYALTY_PARTNERS, RESTAURANTS, type EditorialCollection } from '../data/demo';
+import { CERTIFIERS, RESTAURANTS } from '../data/demo';
 import { buildEvent, type EventName, type TrackedEvent } from '../domain/analytics';
 import { activeFilterKeys, EMPTY_FILTERS, removeFilter, type FilterKey, type Filters } from '../domain/filters';
 import { bboxAround, bboxOf, distanceMeters, inBBox, scaleBBox } from '../domain/geo';
-import { isOpenAt, localClock, addDays, zonedInstant, hoursConfidence } from '../domain/hours';
-import { cardToken, demoSigner, DEMO_PROGRAM, earn, type EarnOutcome, type LoyaltyTx, type Voucher, redeem as redeemPoints } from '../domain/loyalty';
+import { addDays, localClock, zonedInstant } from '../domain/hours';
 import { CONTRIBUTION_LABELS, type Contribution, type ContributionKind } from '../domain/moderation';
 import { PLACES, placeBBox, type Place } from '../domain/places';
 import { isDiscoverable } from '../domain/publication';
 import { interpret, type Interpretation } from '../domain/query';
+import { eligible, recommend, wishToFilters, type Pick, type Wish } from '../domain/recommend';
 import { search, type SearchResponse } from '../domain/search';
 import type { SortKey } from '../domain/ranking';
 import type { BBox, LatLng, Restaurant } from '../domain/types';
 import { createStore, storage } from './store';
 import { vibrate } from './haptics';
 
-export type Tab = 'explore' | 'collections' | 'loyalty' | 'profile';
-export type SheetSnap = 'peek' | 'half' | 'full';
+export type Tab = 'map' | 'decide' | 'saved';
 export type GpsMode = 'real' | 'simulated' | 'denied' | 'unavailable' | 'imprecise';
 export type NetworkMode = 'online' | 'offline';
 export type NavApp = 'apple' | 'google' | 'waze' | 'citymapper';
@@ -48,21 +47,16 @@ export interface Env {
 
 export type Overlay =
   | { kind: 'search' }
-  | { kind: 'filters'; focus?: 'cuisines' | 'occasions' | 'price' | 'halal' }
+  | { kind: 'filters' }
   | { kind: 'route'; restaurantId: string }
-  | { kind: 'contribute'; restaurantId?: string; preset?: ContributionKind }
-  | { kind: 'lab' }
-  | { kind: 'account'; reason: string }
-  | { kind: 'privacy' }
+  | { kind: 'report'; restaurantId?: string; preset?: ContributionKind }
   | { kind: 'halal-help' }
-  | { kind: 'why'; restaurantId: string }
-  | { kind: 'city' }
-  | { kind: 'deletion' };
+  | { kind: 'city' };
 
 export interface Page {
-  kind: 'restaurant' | 'collection' | 'article' | 'link';
+  kind: 'restaurant' | 'link' | 'settings';
   id: string;
-  /** Rectangle de la vignette d'origine, pour l'ouverture « morphing ». */
+  /** Rectangle de la photo touchée : la fiche s'ouvre depuis elle. */
   from?: DOMRect;
 }
 
@@ -83,8 +77,12 @@ export interface AppState {
   /** La carte a bougé depuis la dernière recherche. */
   areaDirty: boolean;
   showUncertain: boolean;
+  /** Carte au centre du carrousel, donc épingle mise en avant. */
   selectedId?: string;
-  sheet: SheetSnap;
+  view: 'carousel' | 'list';
+  // « On mange où ? »
+  wish: Wish;
+  trio?: { picks: Pick[]; seen: string[]; total: number; exhausted: boolean; nonce: number };
   /** Cadrage de la carte demandé par une action (vol vers une ville, recentrage). */
   camera?: { bbox?: BBox; center?: LatLng; zoom?: number; nonce: number };
   /** Résultats affichés hors ligne : date de la dernière réponse du serveur. */
@@ -97,11 +95,11 @@ export interface AppState {
   favorites: string[];
   visited: string[];
   recent: string[];
-  consent: { analytics: boolean; history: boolean; decided: boolean };
+  /** Dernières fiches ouvertes, sur ce téléphone seulement. */
+  viewed: string[];
+  consent: { analytics: boolean; history: boolean };
   prefs: { navApp?: NavApp };
-  account?: { email: string; since: number };
   contributions: Contribution[];
-  loyalty: { activated: boolean; cardId: string; ledger: LoyaltyTx[]; vouchers: Voucher[]; last?: EarnOutcome & { at: number } };
   events: TrackedEvent[];
   env: Env;
 }
@@ -125,7 +123,7 @@ const initialEnv: Env = {
 };
 
 export const store = createStore<AppState>({
-  tab: 'explore',
+  tab: 'map',
   onboarded: storage.read('onboarded', false),
   location: { status: 'idle' },
   query: '',
@@ -138,16 +136,16 @@ export const store = createStore<AppState>({
   response: { results: [], uncertain: [], areaEmpty: false },
   areaDirty: false,
   showUncertain: false,
-  sheet: 'half',
+  view: 'carousel',
+  wish: storage.read<Wish>('wish', { when: 'now', radius: 2000 }),
   pages: [],
   favorites: storage.read('favorites', [] as string[]),
   visited: storage.read('visited', [] as string[]),
   recent: storage.read('recent', [] as string[]),
-  consent: storage.read('consent', { analytics: false, history: true, decided: false }),
+  viewed: storage.read('viewed', [] as string[]),
+  consent: storage.read('consent', { analytics: false, history: true }),
   prefs: storage.read('prefs', {}),
-  account: storage.read('account', undefined),
   contributions: storage.read('contributions', [] as Contribution[]),
-  loyalty: storage.read('loyalty', { activated: false, cardId: `card-${Math.random().toString(36).slice(2, 8)}`, ledger: [] as LoyaltyTx[], vouchers: [] as Voucher[] }),
   events: [],
   env: initialEnv,
 });
@@ -200,8 +198,8 @@ export function runSearch(extra: Partial<AppState> = {}) {
   store.set(extra);
   const s = store.get();
   if (s.env.network === 'offline') {
-    // Hors ligne : on garde les derniers résultats, signalés comme possiblement anciens.
-    store.set({ areaDirty: false, toast: { text: 'Hors ligne : résultats en cache, peut-être anciens.', nonce: Date.now() } });
+    // Hors ligne : on garde les derniers résultats ; le bandeau de l'accueil dit qu'ils peuvent être anciens.
+    store.set({ areaDirty: false });
     return;
   }
   const response = search(
@@ -223,9 +221,8 @@ export function runSearch(extra: Partial<AppState> = {}) {
     response,
     areaDirty: false,
     cachedAt: Date.now(),
-    selectedId: selectedStillThere ? s.selectedId : undefined,
-    // Zéro résultat : la feuille monte pour que les corrections proposées soient lisibles en entier.
-    ...(response.results.length === 0 && !response.areaEmpty ? { sheet: 'full' as const } : {}),
+    // Le carrousel a toujours une carte au centre : c'est elle que la carte montre.
+    selectedId: selectedStillThere ? s.selectedId : response.results[0]?.restaurant.id,
   });
 }
 
@@ -278,7 +275,7 @@ export function submitQuery(raw: string) {
     const bbox = bboxOf(matches.map((m) => m.location));
     if (bbox) Object.assign(patch, { area: scaleBBox(bbox, 1.6), areaLabel: `« ${i.text} »`, camera: { bbox: scaleBBox(bbox, 1.6), nonce: Date.now() } });
   }
-  runSearch({ ...patch, selectedId: undefined, sheet: 'half' });
+  runSearch({ ...patch, selectedId: undefined, tab: 'map', view: 'carousel' });
   const r = store.get().response;
   track('search_submitted', {
     results: r.results.length,
@@ -339,17 +336,29 @@ function nearestRestaurantDistance(p: LatLng): number {
   return Math.min(...CATALOG.filter(isDiscoverable).map((r) => distanceMeters(p, r.location)));
 }
 
+/** Cadre la position et les cinq résultats les plus proches : on voit d'emblée où aller, pas une rue vide. */
+function frameNearest(position: LatLng) {
+  const near = store
+    .get()
+    .response.results.map((r) => r.restaurant.location)
+    .sort((a, b) => distanceMeters(position, a) - distanceMeters(position, b))
+    .slice(0, 5)
+    .filter((p) => distanceMeters(position, p) < 3000);
+  store.set({ camera: { bbox: bboxOf([position, ...near]) ?? bboxAround(position, 600), nonce: Date.now() } });
+}
+
 function applyLocation(position: LatLng, accuracy: number, simulated: boolean) {
   const area = bboxAround(position, Math.max(800, Math.min(accuracy, 2500)));
   const covered = nearestRestaurantDistance(position) < COVERAGE_RADIUS;
   store.set({ location: { status: 'granted', position, accuracy, simulated } });
   track('location_permission_result', { result: 'granted' });
   if (!covered) {
-    runSearch({ area: placeBBox(PARIS), areaLabel: 'Paris', origin: PARIS.center, originIsUser: false, camera: { center: position, zoom: 11, nonce: Date.now() } });
+    runSearch({ area: placeBBox(PARIS), areaLabel: 'Paris', origin: PARIS.center, originIsUser: false, camera: { bbox: placeBBox(PARIS), nonce: Date.now() } });
     toast('Aucune adresse de la démo près de toi. On t’affiche Paris.', { label: 'Voir Paris', run: () => choosePlace(PARIS) });
     return;
   }
-  runSearch({ area, areaLabel: 'Autour de toi', origin: position, originIsUser: true, camera: { center: position, zoom: 15, nonce: Date.now() }, selectedId: undefined });
+  runSearch({ area, areaLabel: 'Autour de toi', origin: position, originIsUser: true, selectedId: undefined });
+  frameNearest(position);
   if (accuracy > 1000) toast(`Position approximative (± ${(accuracy / 1000).toFixed(1).replace('.', ',')} km)`);
 }
 
@@ -382,7 +391,8 @@ export function searchAroundMe() {
   const { location } = store.get();
   if (location.status === 'granted' && location.position) {
     const area = bboxAround(location.position, 900);
-    runSearch({ area, areaLabel: 'Autour de toi', origin: location.position, originIsUser: true, camera: { bbox: area, nonce: Date.now() }, selectedId: undefined });
+    runSearch({ area, areaLabel: 'Autour de toi', origin: location.position, originIsUser: true, selectedId: undefined });
+    frameNearest(location.position);
   } else {
     requestLocation();
   }
@@ -391,7 +401,7 @@ export function searchAroundMe() {
 export function recenter() {
   const { location } = store.get();
   if (location.status === 'granted' && location.position) {
-    store.set({ camera: { center: location.position, zoom: 15, nonce: Date.now() } });
+    frameNearest(location.position);
   } else {
     requestLocation();
   }
@@ -402,8 +412,25 @@ export function recenter() {
 export function openRestaurant(id: string, source: string, from?: DOMRect) {
   const s = store.get();
   const ranked = s.response.results.find((r) => r.restaurant.id === id);
-  store.set({ pages: [...s.pages, { kind: 'restaurant', id, from }] });
+  const viewed = s.consent.history ? [id, ...s.viewed.filter((v) => v !== id)].slice(0, 12) : s.viewed;
+  // La carte suit la fiche ouverte : au retour, l'épingle est la bonne.
+  store.set({ pages: [...s.pages, { kind: 'restaurant', id, from }], viewed, selectedId: ranked ? id : s.selectedId });
+  storage.write('viewed', viewed);
   track('restaurant_opened', { restaurant_id: id, source, sponsored: ranked?.sponsored ?? false, distance: bucket(id) });
+}
+
+/** Ferme les fiches et montre l'adresse sur la carte, sans perdre la recherche. */
+export function showOnMap(id: string) {
+  const s = store.get();
+  const r = restaurantById(id);
+  if (!r) return;
+  const listed = s.response.results.some((x) => x.restaurant.id === id);
+  store.set({ pages: [], overlay: undefined, tab: 'map', view: 'carousel' });
+  if (!listed) {
+    const area = bboxAround(r.location, 900);
+    runSearch({ filters: EMPTY_FILTERS, interpretation: undefined, query: '', area, areaLabel: r.address.neighbourhood ?? r.address.district, origin: s.location.position ?? r.location, originIsUser: !!s.location.position });
+  }
+  store.set({ selectedId: id, camera: { center: r.location, zoom: 15.5, nonce: Date.now() } });
 }
 
 export function openPage(page: Page) {
@@ -427,7 +454,7 @@ export function toast(text: string, action?: { label: string; run: () => void })
 }
 
 export function setTab(tab: Tab) {
-  store.set({ tab, pages: [] });
+  store.set({ tab, pages: [], view: 'carousel' });
 }
 
 function bucket(id: string) {
@@ -447,18 +474,28 @@ export function distanceBucketFor(id: string) {
 export function toggleFavorite(id: string) {
   const s = store.get();
   const on = s.favorites.includes(id);
+  const index = s.favorites.indexOf(id);
   const favorites = on ? s.favorites.filter((f) => f !== id) : [id, ...s.favorites];
+  setFavorites(favorites);
+  vibrate(on ? 8 : [10, 30, 14]);
+  if (on) {
+    toast('Retiré de ta liste.', {
+      label: 'Annuler',
+      run: () => {
+        const back = [...store.get().favorites];
+        back.splice(Math.min(index, back.length), 0, id);
+        setFavorites(back);
+      },
+    });
+  } else {
+    track('favorite_added', { restaurant_id: id, signed_in: false });
+    toast('Ajouté à ta liste.', s.favorites.length === 0 ? { label: 'Voir', run: () => setTab('saved') } : undefined);
+  }
+}
+
+export function setFavorites(favorites: string[]) {
   store.set({ favorites });
   storage.write('favorites', favorites);
-  vibrate(on ? 8 : [10, 30, 14]);
-  if (!on) {
-    track('favorite_added', { restaurant_id: id, signed_in: !!s.account });
-    if (!s.account && s.favorites.length === 0) {
-      toast('Enregistré sur ce téléphone.', { label: 'Synchroniser', run: () => openOverlay({ kind: 'account', reason: 'Garde tes favoris même si tu changes de téléphone.' }) });
-    } else {
-      toast('Ajouté à tes favoris.');
-    }
-  }
 }
 
 export function toggleVisited(id: string) {
@@ -471,12 +508,13 @@ export function toggleVisited(id: string) {
 // ─── Consentements ──────────────────────────────────────────────────────────
 
 export function setConsent(patch: Partial<AppState['consent']>) {
-  const consent = { ...store.get().consent, ...patch, decided: true };
+  const consent = { ...store.get().consent, ...patch };
   store.set({ consent });
   storage.write('consent', consent);
   if (patch.history === false) {
-    store.set({ recent: [] });
+    store.set({ recent: [], viewed: [] });
     storage.write('recent', []);
+    storage.write('viewed', []);
   }
 }
 
@@ -491,7 +529,6 @@ export function submitContribution(c: Omit<Contribution, 'id' | 'status' | 'crea
     status: 'received',
     createdAt: at,
     history: [{ at, status: 'received' }],
-    userId: s.account?.email,
   };
   const contributions = [contribution, ...s.contributions];
   store.set({ contributions });
@@ -504,100 +541,69 @@ export function submitContribution(c: Omit<Contribution, 'id' | 'status' | 'crea
   );
 }
 
-// ─── Fidélité ───────────────────────────────────────────────────────────────
+// ─── « On mange où ? » ──────────────────────────────────────────────────────
 
-export const SIGNER = demoSigner('demo-secret-ne-pas-utiliser-en-production');
-
-export function currentToken(at = now()): string {
-  return cardToken(store.get().loyalty.cardId, at, DEMO_PROGRAM, SIGNER);
-}
-
-function saveLoyalty() {
-  storage.write('loyalty', store.get().loyalty);
-}
-
-export function activateCard() {
-  store.set({ loyalty: { ...store.get().loyalty, activated: true } });
-  saveLoyalty();
-  track('loyalty_card_opened', { activated: true });
-}
-
-/**
- * Simule le passage en caisse : le terminal du partenaire scanne le jeton
- * présenté. `replay` rejoue exactement le même jeton (double scan).
- */
-export function simulateScan(partnerId = LOYALTY_PARTNERS[0].id, mode: 'fresh' | 'replay' | 'expired' = 'fresh') {
+/** Zone de décision : autour de la position, sinon autour du lieu affiché. */
+function wishRequest(wish: Wish) {
   const s = store.get();
-  const at = now();
-  const token =
-    mode === 'replay' && s.loyalty.last && 'tx' in s.loyalty.last
-      ? s.loyalty.last.tx.idempotencyKey.split(':').slice(2).join(':')
-      : mode === 'expired'
-        ? currentToken(new Date(at.getTime() - 10 * 60_000))
-        : currentToken(at);
-  const { outcome, ledger } = earn(s.loyalty.ledger, { token, partnerId, partnerActive: true, merchantUserId: 'caisse-demo', at }, DEMO_PROGRAM, SIGNER);
-  store.set({ loyalty: { ...s.loyalty, ledger, last: { ...outcome, at: Date.now() } } });
-  saveLoyalty();
-  vibrate(outcome.status === 'credited' ? [12, 40, 18] : 30);
-  track('loyalty_transaction_result', { status: outcome.status });
+  const origin = s.location.position ?? s.origin ?? PARIS.center;
+  return {
+    area: bboxAround(origin, wish.radius ?? 12_000),
+    origin,
+    originIsUser: !!s.location.position,
+    text: '',
+    dishTerms: [],
+    filters: wishToFilters(wish),
+    sort: 'relevance' as const,
+    now: now(),
+  };
 }
 
-export function redeemReward(rewardId: string) {
+/** Combien d'adresses répondent à cette envie, et sur combien autour. */
+export function wishCount(wish: Wish): { matching: number; around: number } {
+  const req = wishRequest(wish);
+  // Le chiffre annoncé est celui des adresses que l'app accepte de conseiller.
+  const count = (r: typeof req) => eligible(search(CATALOG, r, CERTIFIERS).results, today()).length;
+  const matching = count(req);
+  const around = count({ ...req, filters: { ...EMPTY_FILTERS, radius: wish.radius } });
+  return { matching, around };
+}
+
+export function setWish(patch: Partial<Wish>) {
+  const wish = { ...store.get().wish, ...patch };
+  store.set({ wish });
+  storage.write('wish', wish);
+}
+
+export function findTrio(more = false) {
   const s = store.get();
-  const reward = DEMO_PROGRAM.rewards.find((r) => r.id === rewardId);
-  if (!reward) return;
-  const res = redeemPoints(s.loyalty.ledger, s.loyalty.cardId, reward, now());
-  if (!res.ok) {
-    toast(`Encore ${res.missing} points.`);
-    return;
+  const req = wishRequest(s.wish);
+  const results = eligible(search(CATALOG, req, CERTIFIERS).results, today());
+  const known = [...s.favorites, ...s.visited, ...s.viewed].map(restaurantById).flatMap((r) => (r ? [r.cuisines[0]] : []));
+  const ctx = { today: today(), originIsUser: req.originIsUser, when: s.wish.when, knownCuisines: known };
+  let seen = more ? (s.trio?.seen ?? []) : [];
+  let picks = recommend(results, { ...ctx, exclude: seen });
+  // Tout a été montré : on repart du début, en le disant.
+  const exhausted = more && picks.length === 0;
+  if (exhausted) {
+    seen = [];
+    picks = recommend(results, ctx);
   }
-  store.set({ loyalty: { ...s.loyalty, ledger: res.ledger, vouchers: [res.voucher, ...s.loyalty.vouchers] } });
-  saveLoyalty();
-  toast(`${reward.label} : bon disponible ${reward.validityDays} jours.`);
+  store.set({ trio: { picks, seen: [...seen, ...picks.map((p) => p.ranked.restaurant.id)], total: results.length, exhausted, nonce: Date.now() } });
+  vibrate(12);
+  track('search_submitted', { results: results.length, zero_query: undefined, understood_place: false, understood_cuisine: !!s.wish.crave, understood_occasion: !!s.wish.who });
 }
 
-// ─── Collections calculées ──────────────────────────────────────────────────
-
-export function collectionRestaurants(c: EditorialCollection): Restaurant[] {
-  const visible = CATALOG.filter(isDiscoverable);
-  if (c.restaurantIds) return c.restaurantIds.map((id) => visible.find((r) => r.id === id)).filter((r): r is Restaurant => !!r);
-  const t = today();
-  if (c.rule === 'newest') return visible.filter((r) => r.publishedAt && r.publishedAt >= addDays(t, -60)).sort((a, b) => (b.publishedAt ?? '').localeCompare(a.publishedAt ?? ''));
-  if (c.rule === 'late_night') {
-    return visible.filter(
-      (r) => r.operating === 'operating' && r.hours && hoursConfidence(r.hours, t) === 'confirmed' && isOpenAt(r.hours, t, 25 * 60),
-    );
-  }
-  return [];
+export function clearTrio() {
+  store.set({ trio: undefined });
 }
 
-export function showCollectionOnMap(c: EditorialCollection) {
-  const list = collectionRestaurants(c);
-  const bbox = bboxOf(list.map((r) => r.location));
-  if (!bbox) return;
-  const area = scaleBBox(bbox, 1.25);
-  store.set({ tab: 'explore', pages: [] });
-  runSearch({
-    filters: { ...EMPTY_FILTERS, collection: { id: c.id, title: c.title, restaurantIds: list.map((r) => r.id) } },
-    interpretation: undefined,
-    query: '',
-    area,
-    areaLabel: c.title,
-    origin: store.get().location.position ?? mapCenter(area),
-    originIsUser: !!store.get().location.position,
-    camera: { bbox: area, nonce: Date.now() },
-    selectedId: undefined,
-    sheet: 'half',
-  });
+/** Reporte l'envie sur la carte, avec les mêmes filtres. */
+export function showWishOnMap() {
+  const req = wishRequest(store.get().wish);
+  store.set({ tab: 'map', view: 'carousel' });
+  runSearch({ filters: req.filters, interpretation: undefined, query: '', area: req.area, areaLabel: req.originIsUser ? 'Autour de toi' : store.get().areaLabel, origin: req.origin, originIsUser: req.originIsUser, camera: { bbox: req.area, nonce: Date.now() }, selectedId: undefined });
 }
-
-export function showArticleOnMap(articleId: string) {
-  const a = ARTICLES.find((x) => x.id === articleId);
-  if (!a) return;
-  showCollectionOnMap({ id: a.id, title: a.title, kicker: a.kicker, intro: '', criteria: [], restaurantIds: a.restaurantIds, hue: a.hue });
-}
-
-export { COLLECTIONS, ARTICLES };
 
 // ─── Banc d'essai ───────────────────────────────────────────────────────────
 

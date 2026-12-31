@@ -1,6 +1,6 @@
 # 07 — Back-office
 
-Ce document décrit l'application d'administration livrée dans `src/admin` (ouverte par `admin.html`, ou `#admin` dans l'artefact) : à qui elle sert, ce que fait chaque écran, les règles qu'elle applique et ce qui reste simulé. Elle remplace l'empilement d'outils qui servait à gérer plus de 1 000 fiches à la main.
+Ce document décrit l'application d'administration livrée dans `src/admin` (ouverte par `admin.html`) : à qui elle sert, ce que fait chaque écran, les règles qu'elle applique et ce qui reste simulé. Elle remplace l'empilement d'outils qui servait à gérer plus de 1 000 fiches à la main.
 
 ## 1. Principes
 

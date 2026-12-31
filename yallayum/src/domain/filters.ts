@@ -9,7 +9,7 @@
 import { deriveHalalStatus, meetsHalalLevel, type HalalConfig, type HalalFilterLevel, DEFAULT_HALAL_CONFIG } from './halal';
 import { DEFAULT_HOURS_CONFIG, hoursConfidence, isOpenAt, localClock, openStatus, parseTime, type HoursConfig } from './hours';
 import { distanceMeters, formatDistance } from './geo';
-import { amenity, cuisine, cuisineWithDescendants, occasion, PRICE_LEVELS } from './taxonomy';
+import { priceMaxLabel, amenity, cuisine, cuisineWithDescendants, occasion } from './taxonomy';
 import type { Certifier, LatLng, PriceLevel, Restaurant } from './types';
 
 export interface Filters {
@@ -106,7 +106,7 @@ export function filterLabel(key: FilterKey, f: Filters, certifiers: Certifier[] 
     case 'occasions':
       return f.occasions.map((id) => occasion(id)?.label ?? id).join(', ');
     case 'priceMax':
-      return f.priceMax ? `Jusqu'à ${PRICE_LEVELS[f.priceMax].symbol}` : '';
+      return f.priceMax ? priceMaxLabel(f.priceMax) : '';
     case 'openNow':
       return 'Ouvert maintenant';
     case 'openAt':

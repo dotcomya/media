@@ -1,9 +1,10 @@
+/** @jsxImportSource preact */
 // Tableau de bord : l'état du catalogue en un coup d'œil. Chaque chiffre
 // porte sa définition et ouvre la liste qui le compose.
 
 import { isDiscoverable, PUBLICATION_LABELS } from '../domain/publication';
 import type { PublicationStatus } from '../domain/types';
-import { Icon } from '../ui/Icon';
+import { Icon } from './kit/Icon';
 import { duplicatePairs, HALAL_QUEUES, QUALITY, ROUTE_INTENTS_EXAMPLE, ZERO_RESULT_EXAMPLE, type QualityKey } from './metrics';
 import { go, todayIso, type ListPreset } from './model';
 import { Kpi, PageHead, Section, useData } from './ui';
